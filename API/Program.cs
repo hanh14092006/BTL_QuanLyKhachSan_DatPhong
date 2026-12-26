@@ -1,8 +1,12 @@
+using System.Text;
 using API.HealthChecks;
 using API.Middleware;
 using BLL;
 using DAL;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
+using Microsoft.IdentityModel.Tokens;
+using Microsoft.OpenApi.Models;
 using Serilog;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -17,7 +21,23 @@ builder.Host.UseSerilog((context, cauHinh) => cauHinh
 // 2. Đăng ký dịch vụ (DI)
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
-builder.Services.AddSwaggerGen();
+// Nút "Authorize" trên Swagger để dán access token
+builder.Services.AddSwaggerGen(o =>
+{
+    o.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
+    {
+        Type = SecuritySchemeType.Http,
+        Scheme = "bearer",
+        BearerFormat = "JWT"
+    });
+    o.AddSecurityRequirement(new OpenApiSecurityRequirement
+    {
+        [new OpenApiSecurityScheme
+        {
+            Reference = new OpenApiReference { Type = ReferenceType.SecurityScheme, Id = "Bearer" }
+        }] = Array.Empty<string>()
+    });
+});
 
 builder.Services.AddProblemDetails(o => o.CustomizeProblemDetails = ctx =>
     ctx.ProblemDetails.Extensions["traceId"] = ctx.HttpContext.TraceIdentifier);
@@ -28,6 +48,29 @@ var chuoiKetNoi = builder.Configuration.GetConnectionString("DefaultConnection")
 builder.Services.AddSingleton(new KetNoiCsdl(chuoiKetNoi));
 builder.Services.AddScoped<ILoaiPhongRepository, LoaiPhongRepository>();
 builder.Services.AddScoped<LoaiPhongService>();
+builder.Services.AddScoped<INguoiDungRepository, NguoiDungRepository>();
+builder.Services.AddScoped<XacThucService>();
+builder.Services.AddSingleton<IBamMatKhau, BamMatKhau>();
+builder.Services.AddSingleton<ITaoToken, TaoToken>();
+
+// Xác thực JWT. Khoá ký KHÔNG nằm trong mã nguồn (user-secrets hoặc biến môi trường)
+var jwt = builder.Configuration.GetSection("Jwt").Get<CauHinhJwt>() ?? new CauHinhJwt();
+if (Encoding.UTF8.GetByteCount(jwt.Key) < 32)
+    throw new InvalidOperationException("Thiếu Jwt:Key (cần ít nhất 32 ký tự).");
+builder.Services.AddSingleton(jwt);
+builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer(o =>
+{
+    o.MapInboundClaims = false;   // giữ nguyên tên claim "sub", "role"
+    o.TokenValidationParameters = new TokenValidationParameters
+    {
+        ValidIssuer = jwt.Issuer,
+        ValidAudience = jwt.Audience,
+        IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwt.Key)),
+        ClockSkew = TimeSpan.FromSeconds(30),
+        NameClaimType = "sub",
+        RoleClaimType = "role"
+    };
+});
 
 builder.Services.AddHealthChecks()
     .AddCheck<KiemTraSqlServer>("sqlserver", tags: new[] { "ready" });
@@ -46,7 +89,8 @@ if (app.Environment.IsDevelopment())
     app.UseSwaggerUI();
 }
 
-app.UseAuthorization();
+app.UseAuthentication();   // bạn là ai
+app.UseAuthorization();    // bạn được làm gì
 app.MapControllers();
 
 // live: tiến trình còn sống; ready: dùng được (kết nối được CSDL)
