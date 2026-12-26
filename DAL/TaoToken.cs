@@ -42,11 +42,12 @@ public class TaoToken : ITaoToken
         return (new JwtSecurityTokenHandler().WriteToken(token), hetHan);
     }
 
+    public string BamMa(string ma) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(ma)));
+
     // Refresh token: chuỗi ngẫu nhiên. CSDL chỉ giữ bản băm, lộ CSDL cũng không dùng được.
     public (string Ma, string MaBam, DateTime HetHanUtc) TaoMaLamMoi()
     {
         var ma = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32));
-        var maBam = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(ma)));
-        return (ma, maBam, DateTime.UtcNow.AddDays(_cauHinh.RefreshTokenNgay));
+        return (ma, BamMa(ma), DateTime.UtcNow.AddDays(_cauHinh.RefreshTokenNgay));
     }
 }

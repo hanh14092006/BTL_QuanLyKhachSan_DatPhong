@@ -30,3 +30,24 @@ public class DangNhapRequest
 public record NguoiDungDto(int Id, string Email, string HoTen, string VaiTro);
 
 public record DangNhapResponse(string AccessToken, string RefreshToken, DateTime HetHanLuc, NguoiDungDto NguoiDung);
+
+public class MaLamMoiRequest
+{
+    [Required, StringLength(200)]
+    public string RefreshToken { get; set; } = "";
+}
+
+public class QuenMatKhauRequest
+{
+    [Required, EmailAddress, StringLength(256)]
+    public string Email { get; set; } = "";
+}
+
+public class DatLaiMatKhauRequest
+{
+    [Required, StringLength(200)]
+    public string Ma { get; set; } = "";
+
+    [Required, StringLength(72, MinimumLength = 8, ErrorMessage = "Mật khẩu từ 8 đến 72 ký tự.")]
+    public string MatKhauMoi { get; set; } = "";
+}

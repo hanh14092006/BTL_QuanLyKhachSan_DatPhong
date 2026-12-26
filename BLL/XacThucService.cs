@@ -7,12 +7,14 @@ public class XacThucService
     private readonly INguoiDungRepository _repo;
     private readonly IBamMatKhau _bam;
     private readonly ITaoToken _token;
+    private readonly IGuiEmail _email;
 
-    public XacThucService(INguoiDungRepository repo, IBamMatKhau bam, ITaoToken token)
+    public XacThucService(INguoiDungRepository repo, IBamMatKhau bam, ITaoToken token, IGuiEmail email)
     {
         _repo = repo;
         _bam = bam;
         _token = token;
+        _email = email;
     }
 
     public async Task<NguoiDungDto> DangKyAsync(DangKyRequest yeuCau)
@@ -48,6 +50,39 @@ public class XacThucService
         await _repo.LuuMaLamMoiAsync(nguoiDung.Id, maBam, maHetHan);
 
         return new DangNhapResponse(accessToken, maLamMoi, hetHan, SangDto(nguoiDung));
+    }
+
+    public async Task<DangNhapResponse> LamMoiAsync(string maCu)
+    {
+        var (maMoi, maBamMoi, hetHanMa) = _token.TaoMaLamMoi();
+        var id = await _repo.XoayMaLamMoiAsync(_token.BamMa(maCu), maBamMoi, hetHanMa);
+        var nguoiDung = id is null ? null : await _repo.TimTheoIdAsync(id.Value);
+        if (nguoiDung is null || !nguoiDung.DangHoatDong)
+            throw new LoiNghiepVu(401, "PHIEN_HET_HAN", "Phiên đăng nhập không còn hiệu lực.");
+
+        var (accessToken, hetHan) = _token.TaoAccessToken(nguoiDung);
+        return new DangNhapResponse(accessToken, maMoi, hetHan, SangDto(nguoiDung));
+    }
+
+    public Task DangXuatAsync(string maLamMoi) => _repo.ThuHoiMaLamMoiAsync(_token.BamMa(maLamMoi));
+
+    public async Task QuenMatKhauAsync(string email)
+    {
+        var nguoiDung = await _repo.TimTheoEmailAsync(email.Trim().ToLowerInvariant());
+        // Không có tài khoản thì im lặng, để không lộ email nào đã đăng ký
+        if (nguoiDung is null || !nguoiDung.DangHoatDong) return;
+
+        var (ma, maBam, _) = _token.TaoMaLamMoi();   // chuỗi ngẫu nhiên, hạn riêng 30 phút
+        await _repo.LuuMaDatLaiAsync(nguoiDung.Id, maBam, DateTime.UtcNow.AddMinutes(30));
+        await _email.GuiAsync(nguoiDung.Email, "Đặt lại mật khẩu",
+            $"Mã đặt lại mật khẩu (dùng một lần, hết hạn sau 30 phút):\n\n{ma}\n\nNếu bạn không yêu cầu, hãy bỏ qua thư này.");
+    }
+
+    public async Task DatLaiMatKhauAsync(DatLaiMatKhauRequest yeuCau)
+    {
+        var thanhCong = await _repo.DatLaiMatKhauAsync(_token.BamMa(yeuCau.Ma.Trim()), _bam.Bam(yeuCau.MatKhauMoi));
+        if (!thanhCong)
+            throw new LoiNghiepVu(400, "MA_KHONG_HOP_LE", "Mã đặt lại không đúng, đã dùng hoặc đã hết hạn.");
     }
 
     public async Task<NguoiDungDto> LayToiAsync(int id) =>

@@ -52,6 +52,8 @@ builder.Services.AddScoped<INguoiDungRepository, NguoiDungRepository>();
 builder.Services.AddScoped<XacThucService>();
 builder.Services.AddSingleton<IBamMatKhau, BamMatKhau>();
 builder.Services.AddSingleton<ITaoToken, TaoToken>();
+builder.Services.AddSingleton(builder.Configuration.GetSection("Smtp").Get<CauHinhSmtp>() ?? new CauHinhSmtp());
+builder.Services.AddSingleton<IGuiEmail, GuiEmail>();
 
 // Xác thực JWT. Khoá ký KHÔNG nằm trong mã nguồn (user-secrets hoặc biến môi trường)
 var jwt = builder.Configuration.GetSection("Jwt").Get<CauHinhJwt>() ?? new CauHinhJwt();
