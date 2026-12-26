@@ -35,6 +35,7 @@ services:
           sql -i /scripts/QuanLyKhachSan.sql
         fi
         sql -i /scripts/migrations/002_dong_bo_tai_lieu.sql
+        sql -i /scripts/seed/001_du_lieu_mau.sql
         echo "CSDL san sang"
 
   redis:
