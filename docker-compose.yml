@@ -44,6 +44,7 @@ services:
   mailhog:
     image: mailhog/mailhog
     ports:
+      - "1025:1025"           # cổng gửi thư, để API chạy bằng Visual Studio dùng được
       - "8025:8025"           # hộp thư thử: http://localhost:8025
 
   api:
@@ -55,6 +56,8 @@ services:
         condition: service_completed_successfully
     environment:
       ASPNETCORE_ENVIRONMENT: Development
+      Smtp__Host: mailhog
+      Jwt__Key: ${JWT_KEY:?Thieu JWT_KEY trong file .env}
       ConnectionStrings__DefaultConnection: "Server=sqlserver;Database=QuanLyKhachSan;User Id=sa;Password=${SA_PASSWORD};TrustServerCertificate=True"
     # Không mở cổng ra ngoài: chỉ Gateway gọi được API
 
