@@ -25,7 +25,7 @@ public class LocNhatKy : LocDanhSach
 {
     public LocNhatKy() => Giam = true;   // mặc định: mới nhất trước
 
-    public string? TenDoiTuong { get; set; }   // LoaiPhong, Phong, DichVu, KhachHang, NguoiDung
+    public string? TenDoiTuong { get; set; }   // LoaiPhong, Phong, DichVu, KhachHang, NguoiDung, DatPhong
     public string? DoiTuongId { get; set; }
     public int? NguoiDungId { get; set; }
     public DateOnly? TuNgay { get; set; }       // ngày theo giờ Việt Nam
