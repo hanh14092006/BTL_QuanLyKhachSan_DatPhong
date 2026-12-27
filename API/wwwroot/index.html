@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="vi" ng-app="khachSan">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Quản lý khách sạn</title>
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+  <!-- Bố cục chung: thanh menu ở trên, nội dung trang thay đổi theo địa chỉ -->
+  <div ng-controller="MenuCtrl as menu" ng-cloak>
+  <header ng-if="menu.phien.daDangNhap()">
+    <strong>Khách sạn</strong>
+    <nav>
+      <a href="#!/" ng-class="{chon: menu.dangO('/')}">Trang chủ</a>
+      <a href="#!/nguoi-dung" ng-class="{chon: menu.dangO('/nguoi-dung')}"
+         ng-if="menu.phien.coVaiTro(['QuanTri'])">Người dùng</a>
+    </nav>
+    <span class="nguoi">{{menu.phien.nguoiDung().hoTen}} · {{menu.phien.nguoiDung().vaiTro}}</span>
+    <button type="button" class="phu" ng-click="menu.dangXuat()">Đăng xuất</button>
+  </header>
+  </div>
+
+  <main ng-view></main>
+
+  <script src="lib/angular.min.js"></script>
+  <script src="lib/angular-route.min.js"></script>
+  <script src="js/app.js"></script>
+  <script src="js/phien.js"></script>
+  <script src="js/interceptor.js"></script>
+  <script src="js/controllers.js"></script>
+</body>
+</html>

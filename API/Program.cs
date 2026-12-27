@@ -98,6 +98,10 @@ if (app.Environment.IsDevelopment())
     app.UseSwaggerUI();
 }
 
+// Giao diện AngularJS trong wwwroot. Đặt trước xác thực để trang đăng nhập mở được.
+app.UseDefaultFiles();
+app.UseStaticFiles();
+
 app.UseAuthentication();   // bạn là ai
 app.UseAuthorization();    // bạn được làm gì
 app.MapControllers();
