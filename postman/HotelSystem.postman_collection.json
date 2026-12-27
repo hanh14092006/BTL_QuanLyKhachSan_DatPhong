@@ -70,6 +70,38 @@
     {
       "key": "loaiPhongId",
       "value": "1"
+    },
+    {
+      "key": "tenLoai",
+      "value": ""
+    },
+    {
+      "key": "soPhong",
+      "value": ""
+    },
+    {
+      "key": "maDv",
+      "value": ""
+    },
+    {
+      "key": "loaiMoiId",
+      "value": ""
+    },
+    {
+      "key": "phongId",
+      "value": ""
+    },
+    {
+      "key": "phienBan",
+      "value": ""
+    },
+    {
+      "key": "dichVuId",
+      "value": ""
+    },
+    {
+      "key": "khachHangId",
+      "value": ""
     }
   ],
   "item": [
@@ -226,7 +258,7 @@
                 "exec": [
                   "pm.test('Mã 200', () => pm.response.to.have.status(200));",
                   "if (pm.response.code === 200) {",
-                  "    const ds = pm.response.json();",
+                  "    const ds = pm.response.json().duLieu;",
                   "    if (ds.length) pm.collectionVariables.set('loaiPhongId', ds[0].id);",
                   "}"
                 ]
@@ -248,6 +280,438 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Mã 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "3b. Danh mục (QuanTri)",
+      "item": [
+        {
+          "name": "Thêm loại phòng",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/loai-phong",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ten\": \"{{tenLoai}}\",\n  \"soNguoiLonToiDa\": 2,\n  \"soTreEmToiDa\": 1,\n  \"giaCoBan\": 700000\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Mã 201', () => pm.response.to.have.status(201));",
+                  "if (pm.response.code === 201) {",
+                  "    pm.collectionVariables.set('loaiMoiId', pm.response.json().id);",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const n = Date.now();",
+                  "pm.collectionVariables.set('tenLoai', 'Loại thử ' + n);",
+                  "pm.collectionVariables.set('soPhong', 'T' + String(n).slice(-8));",
+                  "pm.collectionVariables.set('maDv', 'TEST-' + n);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Trùng tên bị từ chối",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/loai-phong",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ten\": \"{{tenLoai}}\",\n  \"soNguoiLonToiDa\": 2,\n  \"giaCoBan\": 700000\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Mã 409', () => pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Lọc, sắp xếp loại phòng",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/loai-phong?soNguoi=2&sapXep=giaCoBan&giam=true"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Mã 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Sắp xếp cột lạ bị từ chối",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/loai-phong?sapXep=DaXoa"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Mã 400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Thêm phòng",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/phong",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"soPhong\": \"{{soPhong}}\",\n  \"tang\": 9,\n  \"loaiPhongId\": {{loaiMoiId}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Mã 201', () => pm.response.to.have.status(201));",
+                  "if (pm.response.code === 201) {",
+                  "    pm.collectionVariables.set('phongId', pm.response.json().id);",
+                  "    pm.collectionVariables.set('phienBan', pm.response.json().phienBanDong);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Đổi sang bảo trì",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/phong/{{phongId}}/trang-thai",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"trangThai\": \"BaoTri\",\n  \"phienBanDong\": \"{{phienBan}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Mã 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Phiên bản cũ bị từ chối",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/phong/{{phongId}}/trang-thai",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"trangThai\": \"Trong\",\n  \"phienBanDong\": \"{{phienBan}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Mã 409', () => pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Lọc phòng",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/phong?tang=9&trangThai=BaoTri"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Mã 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Xoá loại còn phòng bị từ chối",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/api/loai-phong/{{loaiMoiId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Mã 422', () => pm.response.to.have.status(422));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Xoá phòng",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/api/phong/{{phongId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Mã 204', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Xoá loại phòng",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/api/loai-phong/{{loaiMoiId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Mã 204', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Đã xoá thì không còn thấy",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/loai-phong/{{loaiMoiId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Mã 404', () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Thêm dịch vụ",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/dich-vu",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ma\": \"{{maDv}}\",\n  \"ten\": \"Nước suối thử\",\n  \"nhomDichVu\": \"Minibar\",\n  \"donGia\": 15000\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Mã 201', () => pm.response.to.have.status(201));",
+                  "if (pm.response.code === 201) {",
+                  "    pm.collectionVariables.set('dichVuId', pm.response.json().id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Lọc dịch vụ",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/dich-vu?nhomDichVu=Minibar&tuKhoa=thử"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Mã 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Xoá dịch vụ",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/api/dich-vu/{{dichVuId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Mã 204', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Thêm khách hàng",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/khach-hang",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"hoTen\": \"Khách vãng lai thử\",\n  \"soDienThoai\": \"0900000000\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Mã 201', () => pm.response.to.have.status(201));",
+                  "if (pm.response.code === 201) {",
+                  "    pm.collectionVariables.set('khachHangId', pm.response.json().id);",
+                  "}"
                 ]
               }
             }
@@ -546,6 +1010,96 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Mã 403', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Khách bị cấm xem phòng",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/phong",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessTokenKhach}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Mã 403', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Khách chỉ thấy hồ sơ của mình",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/khach-hang",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessTokenKhach}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Mã 200', () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "    pm.test('Đúng 1 hồ sơ', () => pm.expect(pm.response.json().tongSo).to.eql(1));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Khách xem hồ sơ người khác: 404",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/khach-hang/{{khachHangId}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessTokenKhach}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Mã 404', () => pm.response.to.have.status(404));"
                 ]
               }
             }

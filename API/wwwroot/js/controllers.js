@@ -40,8 +40,8 @@
 
   app.controller('TrangChuCtrl', ['$http', function ($http) {
     var vm = this;
-    $http.get('api/loai-phong')
-      .then(function (res) { vm.loaiPhong = res.data; })
+    $http.get('api/loai-phong', { params: { kichThuoc: 100 } })
+      .then(function (res) { vm.loaiPhong = res.data.duLieu; })
       .catch(function (loi) { vm.loi = thongBaoLoi(loi); });
   }]);
 
