@@ -15,6 +15,9 @@
       <a href="#!/loai-phong" ng-class="{chon: menu.dangO('/loai-phong')}">Loại phòng</a>
       <a href="#!/phong" ng-class="{chon: menu.dangO('/phong')}"
          ng-if="menu.phien.coVaiTro(['QuanTri', 'LeTan', 'KeToan'])">Phòng</a>
+      <a href="#!/bang-gia" ng-class="{chon: menu.dangO('/bang-gia')}"
+         ng-if="menu.phien.coVaiTro(['QuanTri', 'LeTan', 'KeToan'])">Bảng giá</a>
+      <a href="#!/tra-gia" ng-class="{chon: menu.dangO('/tra-gia')}">Tra giá</a>
       <a href="#!/dich-vu" ng-class="{chon: menu.dangO('/dich-vu')}"
          ng-if="menu.phien.coVaiTro(['QuanTri', 'LeTan', 'KeToan'])">Dịch vụ</a>
       <a href="#!/khach-hang" ng-class="{chon: menu.dangO('/khach-hang')}">Khách hàng</a>
@@ -34,8 +37,10 @@
   <script src="js/phien.js"></script>
   <script src="js/interceptor.js"></script>
   <script src="js/loi.js"></script>
+  <script src="js/ngay.js"></script>
   <script src="js/controllers.js"></script>
   <script src="js/danh-muc.cau-hinh.js"></script>
   <script src="js/danh-muc.ctrl.js"></script>
+  <script src="js/tra-gia.ctrl.js"></script>
 </body>
 </html>

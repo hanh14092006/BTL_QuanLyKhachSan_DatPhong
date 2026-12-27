@@ -1,0 +1,36 @@
+<h1>Tra giá phòng</h1>
+<form name="f" class="tim" ng-submit="vm.tra(f)" novalidate>
+  <label>Loại phòng
+    <select ng-model="vm.loaiPhongId" required ng-options="l.id as l.ten for l in vm.loaiPhong">
+      <option value="">-- Chọn --</option>
+    </select>
+  </label>
+  <label>Tính theo
+    <select ng-model="vm.kieuGia" ng-change="vm.doiKieu()">
+      <option value="TheoDem">Đêm</option>
+      <option value="TheoGio">Giờ</option>
+    </select>
+  </label>
+  <label ng-if="vm.kieuGia === 'TheoDem'">Ngày nhận <input type="date" ng-model="vm.tuNgay"></label>
+  <label ng-if="vm.kieuGia === 'TheoDem'">Ngày trả <input type="date" ng-model="vm.denNgay"></label>
+  <label ng-if="vm.kieuGia === 'TheoGio'">Nhận lúc <input type="datetime-local" ng-model="vm.tuNgay"></label>
+  <label ng-if="vm.kieuGia === 'TheoGio'">Trả lúc <input type="datetime-local" ng-model="vm.denNgay"></label>
+  <button type="submit">Tra giá</button>
+</form>
+
+<p class="loi" role="alert" ng-if="vm.loi">{{vm.loi}}</p>
+
+<div class="the cuon" ng-if="vm.ketQua">
+  <table>
+    <thead ng-if="vm.ketQua.cacDem.length"><tr><th>Đêm</th><th>Giá lấy từ</th><th class="so">Giá (đ)</th></tr></thead>
+    <tbody>
+      <tr ng-repeat="d in vm.ketQua.cacDem">
+        <td>{{vm.hienNgay(d.ngay)}}</td>
+        <td>{{d.nguonGia === 'GiaCoBan' ? 'Giá cơ bản' : d.nguonGia}}</td>
+        <td class="so">{{d.gia | number:0}}</td>
+      </tr>
+      <tr ng-if="vm.ketQua.soGio"><td colspan="2">Thuê {{vm.ketQua.soGio}} giờ</td><td class="so">{{vm.ketQua.tongTien | number:0}}</td></tr>
+      <tr class="tong"><td colspan="2">Tổng (chưa VAT)</td><td class="so">{{vm.ketQua.tongTien | number:0}}</td></tr>
+    </tbody>
+  </table>
+</div>

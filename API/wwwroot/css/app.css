@@ -41,3 +41,4 @@ input[type=checkbox] { width: 18px; height: 18px; }
 .thao-tac { display: flex; justify-content: flex-end; gap: 6px; white-space: nowrap; }
 .thao-tac button, .thao-tac select { padding: 4px 10px; width: auto; }
 button.nguy { color: var(--loi); border-color: var(--loi); }
+tr.tong td { font-weight: 600; border-top: 2px solid var(--vien); }

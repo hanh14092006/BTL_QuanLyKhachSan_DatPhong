@@ -7,16 +7,19 @@
 <form name="f" class="the khung" ng-if="vm.form" ng-submit="vm.luu(f)" novalidate>
   <h2>{{vm.idSua ? 'Sửa' : 'Thêm mới'}}</h2>
   <div class="luoi">
-    <div ng-repeat="t in vm.cauHinh.truong" ng-form="o" ng-class="{rong: t.kieu === 'textarea'}">
+    <div ng-repeat="t in vm.cauHinh.truong" ng-form="o" ng-class="{rong: t.kieu === 'textarea'}"
+         ng-show="!t.hienKhi || t.hienKhi(vm.form)">
       <label ng-switch="t.kieu">
         <span>{{t.nhan}}<b ng-if="t.batBuoc" class="loi"> *</b></span>
         <textarea ng-switch-when="textarea" name="gt" ng-model="vm.form[t.key]" ng-required="t.batBuoc" ng-maxlength="t.dai" rows="2"></textarea>
         <select ng-switch-when="select" name="gt" ng-model="vm.form[t.key]" ng-required="t.batBuoc"
                 ng-options="x.giaTri as x.nhan for x in vm.luaChon(t)">
-          <option value="">-- Chọn --</option>
+          <option value="">{{t.trong || '-- Chọn --'}}</option>
         </select>
-        <input ng-switch-when="number" type="number" name="gt" ng-model="vm.form[t.key]" ng-required="t.batBuoc"
+        <input ng-switch-when="number" type="number" name="gt" ng-model="vm.form[t.key]"
+               ng-required="t.batBuoc && (!t.hienKhi || t.hienKhi(vm.form))"
                min="{{t.min}}" max="{{t.max}}" step="{{t.buoc || 1}}">
+        <input ng-switch-when="date" type="date" name="gt" ng-model="vm.form[t.key]" ng-required="t.batBuoc">
         <input ng-switch-when="checkbox" type="checkbox" name="gt" ng-model="vm.form[t.key]">
         <input ng-switch-when="email" type="email" name="gt" ng-model="vm.form[t.key]" ng-required="t.batBuoc" ng-maxlength="t.dai">
         <input ng-switch-default type="text" name="gt" ng-model="vm.form[t.key]" ng-required="t.batBuoc"
@@ -38,6 +41,28 @@
     <button type="button" class="phu" ng-click="vm.dong()">Huỷ</button>
   </div>
 </form>
+
+<!-- Lịch sử phiên bản -->
+<div class="the khung cuon" ng-if="vm.lichSu">
+  <div class="dau-trang">
+    <h2>Lịch sử: {{vm.lichSu.ten}}</h2>
+    <button type="button" class="phu" ng-click="vm.lichSu = null">Đóng</button>
+  </div>
+  <table>
+    <thead><tr><th>Bản</th><th>Thời điểm</th><th>Người sửa</th><th>Áp dụng</th><th>Ưu tiên</th><th class="so">Giá (đ)</th><th class="so">Giờ thêm (đ)</th></tr></thead>
+    <tbody>
+      <tr ng-repeat="b in vm.lichSu.cacBan">
+        <td>{{b.phienBan}}</td>
+        <td>{{b.suaLuc | date:'dd/MM/yyyy HH:mm'}}</td>
+        <td>{{b.tenNguoiSua}}</td>
+        <td>{{b.duLieu.ngayBatDau ? vm.hienNgay(b.duLieu.ngayBatDau) + ' – ' + vm.hienNgay(b.duLieu.ngayKetThuc) : 'Cả năm'}}</td>
+        <td>{{b.duLieu.doUuTien}}</td>
+        <td class="so">{{b.duLieu.gia | number:0}}</td>
+        <td class="so">{{b.duLieu.giaGioThem | number:0}}</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
 
 <!-- Tìm kiếm và lọc -->
 <form class="tim" ng-submit="vm.tai(1)">
@@ -66,7 +91,7 @@
           </button>
           <span ng-if="!c.sapXep">{{c.nhan}}</span>
         </th>
-        <th ng-if="vm.duocSua || vm.duocXoa || vm.duocDoiTrangThai"></th>
+        <th ng-if="vm.coThaoTac"></th>
       </tr>
     </thead>
     <tbody>
@@ -74,7 +99,8 @@
         <td ng-repeat="c in vm.cauHinh.cot" ng-class="{so: c.kieu === 'tien'}">
           {{c.kieu === 'tien' ? (d[c.key] | number:0) : vm.hienThi(d, c)}}
         </td>
-        <td class="thao-tac" ng-if="vm.duocSua || vm.duocXoa || vm.duocDoiTrangThai">
+        <td class="thao-tac" ng-if="vm.coThaoTac">
+          <button type="button" class="phu" ng-if="vm.duocXemLichSu" ng-click="vm.xemLichSu(d)">Lịch sử</button>
           <select ng-if="vm.duocDoiTrangThai && d.trangThai !== 'DangO'" ng-model="chon" aria-label="Đổi trạng thái"
                   ng-change="vm.doiTrangThai(d, chon)" ng-options="t.giaTri as t.nhan for t in vm.trangThaiChuyenDuoc(d)">
             <option value="">Chuyển sang…</option>
@@ -83,7 +109,7 @@
           <button type="button" class="phu nguy" ng-if="vm.duocXoa" ng-click="vm.xoa(d)">Xoá</button>
         </td>
       </tr>
-      <tr ng-if="vm.ketQua && !vm.ketQua.duLieu.length"><td colspan="8">Không có dữ liệu.</td></tr>
+      <tr ng-if="vm.ketQua && !vm.ketQua.duLieu.length"><td colspan="20">Không có dữ liệu.</td></tr>
     </tbody>
   </table>
 </div>

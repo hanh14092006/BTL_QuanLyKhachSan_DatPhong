@@ -1,7 +1,7 @@
 // Một controller dùng chung cho cả 4 trang danh mục
 angular.module('khachSan').controller('DanhMucCtrl',
-  ['$http', '$route', '$window', 'phien', 'thongBaoLoi', 'DANH_MUC',
-  function ($http, $route, $window, phien, thongBaoLoi, DANH_MUC) {
+  ['$http', '$route', '$window', 'phien', 'thongBaoLoi', 'ngay', 'DANH_MUC',
+  function ($http, $route, $window, phien, thongBaoLoi, ngay, DANH_MUC) {
     var vm = this;
     var ten = $route.current.$$route.danhMuc;
     var c = vm.cauHinh = DANH_MUC[ten];
@@ -19,6 +19,9 @@ angular.module('khachSan').controller('DanhMucCtrl',
     vm.duocSua = phien.coVaiTro(c.sua);
     vm.duocXoa = phien.coVaiTro(c.xoa);
     vm.duocDoiTrangThai = !!c.doiTrangThai && phien.coVaiTro(c.doiTrangThai);
+    vm.duocXemLichSu = !!c.lichSu && phien.coVaiTro(c.lichSu);
+    vm.coThaoTac = vm.duocSua || vm.duocXoa || vm.duocDoiTrangThai || vm.duocXemLichSu;
+    vm.hienNgay = ngay.hienThi;
     vm.loc = {};
     vm.sapXep = null;
     vm.giam = false;
@@ -35,6 +38,8 @@ angular.module('khachSan').controller('DanhMucCtrl',
     vm.hienThi = function (dong, cot) {
       var v = dong[cot.key];
       if (cot.kieu === 'coKhong') return v ? 'Có' : 'Không';
+      if (cot.kieu === 'ngay') return ngay.hienThi(v);
+      if ((v === null || v === undefined) && cot.neuTrong) return cot.neuTrong;
       if (cot.luaChon) {
         var chon = cot.luaChon.filter(function (x) { return x.giaTri === v; })[0];
         return chon ? chon.nhan : v;
@@ -76,6 +81,7 @@ angular.module('khachSan').controller('DanhMucCtrl',
       vm.idSua = dong ? dong.id : null;
       if (dong) {
         vm.form = angular.copy(dong);
+        c.truong.forEach(function (t) { if (t.kieu === 'date') vm.form[t.key] = ngay.doc(dong[t.key]); });
       } else {
         vm.form = {};
         c.truong.forEach(function (t) { if (t.macDinh !== undefined) vm.form[t.key] = t.macDinh; });
@@ -91,7 +97,8 @@ angular.module('khachSan').controller('DanhMucCtrl',
 
       var duLieu = {};
       c.truong.forEach(function (t) {
-        var v = vm.form[t.key];
+        var v = !t.hienKhi || t.hienKhi(vm.form) ? vm.form[t.key] : null;
+        if (t.kieu === 'date') v = ngay.viet(v);
         duLieu[t.key] = v === '' || v === undefined ? null : v;   // ô để trống gửi null
       });
       if (vm.form.phienBanDong) duLieu.phienBanDong = vm.form.phienBanDong;
@@ -110,6 +117,14 @@ angular.module('khachSan').controller('DanhMucCtrl',
         vm.loiForm = thongBaoLoi(loi);
         if (loi.data && loi.data.maLoi === 'LECH_PHIEN_BAN') { vm.form = null; vm.tai(vm.trang).then(function () { vm.loi = thongBaoLoi(loi); }); }
       }).finally(function () { vm.dangGui = false; });
+    };
+
+    // ----- Lịch sử phiên bản -----
+    vm.xemLichSu = function (dong) {
+      vm.loi = null;
+      $http.get(api + '/' + dong.id + '/lich-su')
+        .then(function (res) { vm.lichSu = { ten: dong.ten, cacBan: res.data }; })
+        .catch(function (loi) { vm.loi = thongBaoLoi(loi); });
     };
 
     // ----- Xoá, đổi trạng thái -----
