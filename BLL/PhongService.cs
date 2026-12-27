@@ -10,8 +10,11 @@ public class PhongService
     private readonly IPhongRepository _repo;
     private readonly ILoaiPhongRepository _loaiPhong;
 
-    public PhongService(IPhongRepository repo, ILoaiPhongRepository loaiPhong)
+    private readonly INhatKy _nhatKy;
+
+    public PhongService(IPhongRepository repo, ILoaiPhongRepository loaiPhong, INhatKy nhatKy)
     {
+        _nhatKy = nhatKy;
         _repo = repo;
         _loaiPhong = loaiPhong;
     }
@@ -29,22 +32,30 @@ public class PhongService
     public async Task<Phong> ThemAsync(LuuPhongRequest yeuCau)
     {
         await KiemTraLoaiPhongAsync(yeuCau.LoaiPhongId);
+        using var gd = GiaoDich.Moi();
         var id = await _repo.ThemAsync(TuYeuCau(yeuCau));
-        return await LayTheoIdAsync(id);
+        var moi = await LayTheoIdAsync(id);
+        await _nhatKy.GhiAsync("Them", "Phong", id, null, moi);
+        gd.Complete();
+        return moi;
     }
 
     public async Task<Phong> SuaAsync(int id, LuuPhongRequest yeuCau)
     {
         if (yeuCau.PhienBanDong is null)
             throw new LoiNghiepVu(400, "THIEU_PHIEN_BAN", "Cần gửi phienBanDong khi sửa phòng.");
-        await LayTheoIdAsync(id);
+        var cu = await LayTheoIdAsync(id);
         await KiemTraLoaiPhongAsync(yeuCau.LoaiPhongId);
 
         var moi = TuYeuCau(yeuCau);
         moi.Id = id;
         moi.PhienBanDong = yeuCau.PhienBanDong;
+        using var gd = GiaoDich.Moi();
         if (!await _repo.SuaAsync(moi)) throw LechPhienBan();
-        return await LayTheoIdAsync(id);
+        var sau = await LayTheoIdAsync(id);
+        await _nhatKy.GhiAsync("Sua", "Phong", id, cu, sau);
+        gd.Complete();
+        return sau;
     }
 
     public async Task<Phong> DoiTrangThaiAsync(int id, DoiTrangThaiPhongRequest yeuCau)
@@ -55,15 +66,22 @@ public class PhongService
             throw new LoiNghiepVu(422, "CHUYEN_TRANG_THAI_SAI",
                 $"Không chuyển được phòng từ {phong.TrangThai} sang {yeuCau.TrangThai}.");
 
+        using var gd = GiaoDich.Moi();
         if (!await _repo.DoiTrangThaiAsync(id, yeuCau.TrangThai, yeuCau.PhienBanDong!)) throw LechPhienBan();
-        return await LayTheoIdAsync(id);
+        var sau = await LayTheoIdAsync(id);
+        await _nhatKy.GhiAsync("DoiTrangThai", "Phong", id, phong, sau);
+        gd.Complete();
+        return sau;
     }
 
     public async Task XoaAsync(int id)
     {
-        await LayTheoIdAsync(id);
+        using var gd = GiaoDich.Moi();
+        var cu = await LayTheoIdAsync(id);
         if (!await _repo.XoaAsync(id))
             throw new LoiNghiepVu(422, "DANG_DUOC_DUNG", "Phòng đang có khách hoặc còn đơn đặt chưa kết thúc.");
+        await _nhatKy.GhiAsync("Xoa", "Phong", id, cu, null);
+        gd.Complete();
     }
 
     private async Task KiemTraLoaiPhongAsync(int loaiPhongId)

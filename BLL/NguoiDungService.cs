@@ -10,10 +10,12 @@ public class NguoiDungService
     private readonly IQuanLyNguoiDungRepository _quanLy;
     private readonly IBamMatKhau _bam;
     private readonly ITaoToken _token;
+    private readonly INhatKy _nhatKy;
 
     public NguoiDungService(INguoiDungRepository repo, IQuanLyNguoiDungRepository quanLy,
-        IBamMatKhau bam, ITaoToken token)
+        IBamMatKhau bam, ITaoToken token, INhatKy nhatKy)
     {
+        _nhatKy = nhatKy;
         _repo = repo;
         _quanLy = quanLy;
         _bam = bam;
@@ -40,7 +42,12 @@ public class NguoiDungService
         // Quản trị không đặt mật khẩu hộ: lưu một chuỗi ngẫu nhiên không ai biết,
         // chủ tài khoản tự đặt mật khẩu qua "quên mật khẩu"
         moi.MatKhauBam = _bam.Bam(_token.TaoMaLamMoi().Ma);
-        return await LayAsync(await _quanLy.ThemAsync(moi));
+        using var gd = GiaoDich.Moi();
+        var id = await _quanLy.ThemAsync(moi);
+        var sau = await LayAsync(id);   // DTO không chứa mật khẩu băm
+        await _nhatKy.GhiAsync("Them", "NguoiDung", id, null, sau);
+        gd.Complete();
+        return sau;
     }
 
     public async Task<NguoiDungChiTietDto> SuaAsync(int id, LuuNguoiDungRequest yeuCau, int idNguoiSua)
@@ -54,8 +61,12 @@ public class NguoiDungService
         await KiemTraTrungEmailAsync(moi.Email, id);
 
         var thuHoiPhien = moi.VaiTroId != cu.VaiTroId || !moi.DangHoatDong;
+        using var gd = GiaoDich.Moi();
         await _quanLy.SuaAsync(moi, thuHoiPhien);
-        return await LayAsync(id);
+        var sau = await LayAsync(id);
+        await _nhatKy.GhiAsync("Sua", "NguoiDung", id, SangDto(cu), sau);
+        gd.Complete();
+        return sau;
     }
 
     private async Task<NguoiDung> TimAsync(int id) =>

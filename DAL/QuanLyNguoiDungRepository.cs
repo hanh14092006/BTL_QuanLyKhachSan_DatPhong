@@ -44,6 +44,7 @@ public class QuanLyNguoiDungRepository : IQuanLyNguoiDungRepository
             ? null
             : "%" + tuKhoa.Trim().Replace("[", "[[]").Replace("%", "[%]").Replace("_", "[_]") + "%";
 
+    // ThemAsync, SuaAsync chạy trong giao dịch do NguoiDungService mở (GiaoDich.Moi)
     // Tài khoản khách phải có hồ sơ trong bảng KhachHang
     private const string TaoHoSoKhach = @"
         IF @VaiTroId = 4 AND NOT EXISTS (SELECT 1 FROM dbo.KhachHang WHERE NguoiDungId = @Id)
@@ -53,16 +54,13 @@ public class QuanLyNguoiDungRepository : IQuanLyNguoiDungRepository
     public async Task<int> ThemAsync(NguoiDung nguoiDung)
     {
         using var conn = _csdl.TaoKetNoi();
-        await conn.OpenAsync();
-        using var giaoDich = conn.BeginTransaction();
         try
         {
             nguoiDung.Id = await conn.ExecuteScalarAsync<int>(@"
                 INSERT dbo.NguoiDung (VaiTroId, Email, MatKhauBam, HoTen, SoDienThoai, DangHoatDong)
                 VALUES (@VaiTroId, @Email, @MatKhauBam, @HoTen, @SoDienThoai, @DangHoatDong);
-                SELECT CAST(SCOPE_IDENTITY() AS int);", nguoiDung, giaoDich);
-            await conn.ExecuteAsync(TaoHoSoKhach, nguoiDung, giaoDich);
-            giaoDich.Commit();
+                SELECT CAST(SCOPE_IDENTITY() AS int);", nguoiDung);
+            await conn.ExecuteAsync(TaoHoSoKhach, nguoiDung);
             return nguoiDung.Id;
         }
         catch (SqlException loi) when (loi.Number is 2601 or 2627)
@@ -74,22 +72,19 @@ public class QuanLyNguoiDungRepository : IQuanLyNguoiDungRepository
     public async Task SuaAsync(NguoiDung nguoiDung, bool thuHoiPhien)
     {
         using var conn = _csdl.TaoKetNoi();
-        await conn.OpenAsync();
-        using var giaoDich = conn.BeginTransaction();
         try
         {
             await conn.ExecuteAsync(@"
                 UPDATE dbo.NguoiDung
                 SET VaiTroId = @VaiTroId, Email = @Email, HoTen = @HoTen, SoDienThoai = @SoDienThoai,
                     DangHoatDong = @DangHoatDong, CapNhatLucUtc = SYSUTCDATETIME()
-                WHERE Id = @Id AND DaXoa = 0;", nguoiDung, giaoDich);
-            await conn.ExecuteAsync(TaoHoSoKhach, nguoiDung, giaoDich);
+                WHERE Id = @Id AND DaXoa = 0;", nguoiDung);
+            await conn.ExecuteAsync(TaoHoSoKhach, nguoiDung);
             if (thuHoiPhien)
                 await conn.ExecuteAsync(@"
                     UPDATE dbo.MaXacThuc SET ThuHoiLucUtc = SYSUTCDATETIME()
                     WHERE NguoiDungId = @Id AND LoaiMa = 'LamMoi' AND ThuHoiLucUtc IS NULL;",
-                    new { nguoiDung.Id }, giaoDich);
-            giaoDich.Commit();
+                    new { nguoiDung.Id });
         }
         catch (SqlException loi) when (loi.Number is 2601 or 2627)
         {
