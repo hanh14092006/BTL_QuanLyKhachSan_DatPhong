@@ -6,7 +6,13 @@ namespace BLL;
 public class KhachHangService
 {
     private readonly IKhachHangRepository _repo;
-    public KhachHangService(IKhachHangRepository repo) => _repo = repo;
+    private readonly INhatKy _nhatKy;
+
+    public KhachHangService(IKhachHangRepository repo, INhatKy nhatKy)
+    {
+        _repo = repo;
+        _nhatKy = nhatKy;
+    }
 
     public Task<KetQuaPhanTrang<KhachHang>> DanhSachAsync(LocKhachHang loc, int? chiCuaNguoiDung)
     {
@@ -25,24 +31,35 @@ public class KhachHangService
 
     public async Task<KhachHang> ThemAsync(LuuKhachHangRequest yeuCau)
     {
+        using var gd = GiaoDich.Moi();
         var id = await _repo.ThemAsync(TuYeuCau(yeuCau));
-        return await LayTheoIdAsync(id, null);
+        var moi = await LayTheoIdAsync(id, null);
+        await _nhatKy.GhiAsync("Them", "KhachHang", id, null, moi);
+        gd.Complete();
+        return moi;
     }
 
     public async Task<KhachHang> SuaAsync(int id, LuuKhachHangRequest yeuCau, int? chiCuaNguoiDung)
     {
-        await LayTheoIdAsync(id, chiCuaNguoiDung);
         var moi = TuYeuCau(yeuCau);
         moi.Id = id;
+        using var gd = GiaoDich.Moi();
+        var cu = await LayTheoIdAsync(id, chiCuaNguoiDung);
         await _repo.SuaAsync(moi);
-        return await LayTheoIdAsync(id, chiCuaNguoiDung);
+        var sau = await LayTheoIdAsync(id, chiCuaNguoiDung);
+        await _nhatKy.GhiAsync("Sua", "KhachHang", id, cu, sau);
+        gd.Complete();
+        return sau;
     }
 
     public async Task XoaAsync(int id)
     {
-        await LayTheoIdAsync(id, null);
+        using var gd = GiaoDich.Moi();
+        var cu = await LayTheoIdAsync(id, null);
         if (!await _repo.XoaAsync(id))
             throw new LoiNghiepVu(422, "DANG_DUOC_DUNG", "Khách còn đơn đặt chưa kết thúc.");
+        await _nhatKy.GhiAsync("Xoa", "KhachHang", id, cu, null);
+        gd.Complete();
     }
 
     private static KhachHang TuYeuCau(LuuKhachHangRequest y) => new()

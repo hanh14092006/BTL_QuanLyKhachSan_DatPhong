@@ -13,7 +13,7 @@ public class LoaiPhongServiceTests
         // Repository giả: không cần SQL Server
         var repo = new Mock<ILoaiPhongRepository>();
         repo.Setup(r => r.LayTheoIdAsync(99)).ReturnsAsync((LoaiPhong?)null);
-        var service = new LoaiPhongService(repo.Object);
+        var service = new LoaiPhongService(repo.Object, Mock.Of<INhatKy>());
 
         var loi = await Assert.ThrowsAsync<LoiNghiepVu>(() => service.LayTheoIdAsync(99));
 

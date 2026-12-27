@@ -11,7 +11,7 @@ public class NguoiDungServiceTests
     private readonly Mock<IQuanLyNguoiDungRepository> _quanLy = new();
 
     private NguoiDungService TaoService() =>
-        new(_repo.Object, _quanLy.Object, Mock.Of<IBamMatKhau>(), Mock.Of<ITaoToken>());
+        new(_repo.Object, _quanLy.Object, Mock.Of<IBamMatKhau>(), Mock.Of<ITaoToken>(), Mock.Of<INhatKy>());
 
     private void CoNguoiDung(int id, byte vaiTroId) =>
         _repo.Setup(r => r.TimTheoIdAsync(id))

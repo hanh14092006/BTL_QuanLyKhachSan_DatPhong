@@ -720,6 +720,52 @@
       ]
     },
     {
+      "name": "3c. Nhật ký (QuanTri)",
+      "item": [
+        {
+          "name": "Lịch sử của loại phòng vừa thử",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/nhat-ky?tenDoiTuong=LoaiPhong&doiTuongId={{loaiMoiId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Mã 200', () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "    pm.test('Có ghi Them và Xoa', () => pm.expect(pm.response.json().duLieu.map(x => x.hanhDong)).to.include.members(['Them', 'Xoa']));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Lọc theo ngày",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/nhat-ky?tuNgay=2026-01-01&kichThuoc=5"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Mã 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
       "name": "4. Người dùng (QuanTri)",
       "item": [
         {
@@ -992,6 +1038,35 @@
             "method": "GET",
             "header": [],
             "url": "{{baseUrl}}/api/nguoi-dung",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessTokenKhach}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Mã 403', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Khách bị cấm xem nhật ký",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/nhat-ky",
             "auth": {
               "type": "bearer",
               "bearer": [
