@@ -16,18 +16,22 @@ public class AuthController : ControllerBase
         _log = log;
     }
 
+    [AllowAnonymous]
     [HttpPost("dang-ky")]
     public async Task<IActionResult> DangKy(DangKyRequest yeuCau) =>
         StatusCode(StatusCodes.Status201Created, await _service.DangKyAsync(yeuCau));
 
+    [AllowAnonymous]
     [HttpPost("dang-nhap")]
     public async Task<IActionResult> DangNhap(DangNhapRequest yeuCau) =>
         Ok(await _service.DangNhapAsync(yeuCau));
 
+    [AllowAnonymous]
     [HttpPost("lam-moi")]
     public async Task<IActionResult> LamMoi(MaLamMoiRequest yeuCau) =>
         Ok(await _service.LamMoiAsync(yeuCau.RefreshToken));
 
+    [AllowAnonymous]
     [HttpPost("dang-xuat")]
     public async Task<IActionResult> DangXuat(MaLamMoiRequest yeuCau)
     {
@@ -35,6 +39,7 @@ public class AuthController : ControllerBase
         return NoContent();
     }
 
+    [AllowAnonymous]
     [HttpPost("quen-mat-khau")]
     public async Task<IActionResult> QuenMatKhau(QuenMatKhauRequest yeuCau)
     {
@@ -50,6 +55,7 @@ public class AuthController : ControllerBase
         return Accepted();
     }
 
+    [AllowAnonymous]
     [HttpPost("dat-lai-mat-khau")]
     public async Task<IActionResult> DatLaiMatKhau(DatLaiMatKhauRequest yeuCau)
     {

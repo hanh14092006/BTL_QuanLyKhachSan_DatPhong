@@ -4,6 +4,7 @@ using API.Middleware;
 using BLL;
 using DAL;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
@@ -50,6 +51,8 @@ builder.Services.AddScoped<ILoaiPhongRepository, LoaiPhongRepository>();
 builder.Services.AddScoped<LoaiPhongService>();
 builder.Services.AddScoped<INguoiDungRepository, NguoiDungRepository>();
 builder.Services.AddScoped<XacThucService>();
+builder.Services.AddScoped<IQuanLyNguoiDungRepository, QuanLyNguoiDungRepository>();
+builder.Services.AddScoped<NguoiDungService>();
 builder.Services.AddSingleton<IBamMatKhau, BamMatKhau>();
 builder.Services.AddSingleton<ITaoToken, TaoToken>();
 builder.Services.AddSingleton(builder.Configuration.GetSection("Smtp").Get<CauHinhSmtp>() ?? new CauHinhSmtp());
@@ -74,6 +77,10 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJw
     };
 });
 
+// Mặc định MỌI API đều phải đăng nhập; chỗ nào công khai phải ghi rõ [AllowAnonymous]
+builder.Services.AddAuthorization(o =>
+    o.FallbackPolicy = new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build());
+
 builder.Services.AddHealthChecks()
     .AddCheck<KiemTraSqlServer>("sqlserver", tags: new[] { "ready" });
 
@@ -96,8 +103,8 @@ app.UseAuthorization();    // bạn được làm gì
 app.MapControllers();
 
 // live: tiến trình còn sống; ready: dùng được (kết nối được CSDL)
-app.MapHealthChecks("/health/live", new HealthCheckOptions { Predicate = _ => false });
-app.MapHealthChecks("/health/ready", new HealthCheckOptions { Predicate = c => c.Tags.Contains("ready") });
+app.MapHealthChecks("/health/live", new HealthCheckOptions { Predicate = _ => false }).AllowAnonymous();
+app.MapHealthChecks("/health/ready", new HealthCheckOptions { Predicate = c => c.Tags.Contains("ready") }).AllowAnonymous();
 
 app.Run();
 
