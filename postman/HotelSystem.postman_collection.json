@@ -114,6 +114,58 @@
     {
       "key": "bangGiaId",
       "value": ""
+    },
+    {
+      "key": "tenLoaiDat",
+      "value": ""
+    },
+    {
+      "key": "loaiDatId",
+      "value": ""
+    },
+    {
+      "key": "soPhongDat",
+      "value": ""
+    },
+    {
+      "key": "phongDatId",
+      "value": ""
+    },
+    {
+      "key": "d30",
+      "value": ""
+    },
+    {
+      "key": "d32",
+      "value": ""
+    },
+    {
+      "key": "d33",
+      "value": ""
+    },
+    {
+      "key": "d60",
+      "value": ""
+    },
+    {
+      "key": "d61",
+      "value": ""
+    },
+    {
+      "key": "khoaGui",
+      "value": ""
+    },
+    {
+      "key": "datId",
+      "value": ""
+    },
+    {
+      "key": "phienBanDat",
+      "value": ""
+    },
+    {
+      "key": "datKhachId",
+      "value": ""
     }
   ],
   "item": [
@@ -1471,6 +1523,678 @@
             "method": "DELETE",
             "header": [],
             "url": "{{baseUrl}}/api/loai-phong/{{loaiGiaId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Mã 204', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "5c. Đặt phòng",
+      "item": [
+        {
+          "name": "Thêm loại phòng để thử đặt",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/loai-phong",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ten\": \"{{tenLoaiDat}}\",\n  \"soNguoiLonToiDa\": 2,\n  \"giaCoBan\": 800000\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Mã 201', () => pm.response.to.have.status(201));",
+                  "if (pm.response.code === 201) {",
+                  "    pm.collectionVariables.set('loaiDatId', pm.response.json().id);",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('tenLoaiDat', 'Loại thử đặt ' + Date.now());",
+                  "const ngay = n => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10);",
+                  "for (const n of [30, 32, 33, 60, 61]) pm.collectionVariables.set('d' + n, ngay(n));",
+                  "pm.collectionVariables.set('khoaGui', 'pm-' + Date.now());"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Thêm đúng 1 phòng",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/phong",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"soPhong\": \"{{soPhongDat}}\",\n  \"tang\": 8,\n  \"loaiPhongId\": {{loaiDatId}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Mã 201', () => pm.response.to.have.status(201));",
+                  "if (pm.response.code === 201) {",
+                  "    pm.collectionVariables.set('phongDatId', pm.response.json().id);",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('soPhongDat', 'D' + String(Date.now()).slice(-8));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Tìm phòng trống: còn 1",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/phong-trong?tuNgay={{d30}}&denNgay={{d32}}&loaiPhongId={{loaiDatId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Mã 200', () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "    pm.test('Còn 1 phòng, giá 2 đêm', () => { const x = pm.response.json()[0]; pm.expect(x.soPhongTrong).to.eql(1); pm.expect(x.giaTamTinh).to.eql(1600000); });",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Lễ tân đặt phòng, có cọc",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{khoaGui}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/dat-phong",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"khachHang\": {\n    \"hoTen\": \"Khách đặt thử\",\n    \"soDienThoai\": \"0911222333\",\n    \"email\": \"khachdat@test.local\"\n  },\n  \"kenhId\": 1,\n  \"kieuDat\": \"TheoDem\",\n  \"ngayNhanPhong\": \"{{d30}}T14:00:00+07:00\",\n  \"ngayTraPhong\": \"{{d32}}T12:00:00+07:00\",\n  \"soNguoiLon\": 2,\n  \"cacPhong\": [\n    {\n      \"loaiPhongId\": {{loaiDatId}}\n    }\n  ],\n  \"tienCoc\": 500000,\n  \"phuongThucCoc\": \"TienMat\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Mã 201', () => pm.response.to.have.status(201));",
+                  "if (pm.response.code === 201) {",
+                  "    const d = pm.response.json();",
+                  "    pm.collectionVariables.set('datId', d.id);",
+                  "    pm.test('Đã xác nhận, 2 đêm', () => { pm.expect(d.trangThai).to.eql('DaXacNhan'); pm.expect(d.cacDem.length).to.eql(2); pm.expect(d.tongTamTinh).to.eql(1600000); });",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Bấm gửi lại: vẫn là đơn cũ",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{khoaGui}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/dat-phong",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"khachHang\": {\n    \"hoTen\": \"Khách đặt thử\",\n    \"soDienThoai\": \"0911222333\",\n    \"email\": \"khachdat@test.local\"\n  },\n  \"kenhId\": 1,\n  \"kieuDat\": \"TheoDem\",\n  \"ngayNhanPhong\": \"{{d30}}T14:00:00+07:00\",\n  \"ngayTraPhong\": \"{{d32}}T12:00:00+07:00\",\n  \"soNguoiLon\": 2,\n  \"cacPhong\": [\n    {\n      \"loaiPhongId\": {{loaiDatId}}\n    }\n  ],\n  \"tienCoc\": 500000,\n  \"phuongThucCoc\": \"TienMat\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Mã 201', () => pm.response.to.have.status(201));",
+                  "if (pm.response.code === 201) {",
+                  "    pm.test('Cùng id', () => pm.expect(pm.response.json().id).to.eql(Number(pm.collectionVariables.get('datId'))));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Đặt trùng phòng cuối bị từ chối",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/dat-phong",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"khachHang\": {\n    \"hoTen\": \"Khách đặt thử\",\n    \"soDienThoai\": \"0911222333\",\n    \"email\": \"khachdat@test.local\"\n  },\n  \"kenhId\": 1,\n  \"kieuDat\": \"TheoDem\",\n  \"ngayNhanPhong\": \"{{d30}}T14:00:00+07:00\",\n  \"ngayTraPhong\": \"{{d32}}T12:00:00+07:00\",\n  \"soNguoiLon\": 2,\n  \"cacPhong\": [\n    {\n      \"loaiPhongId\": {{loaiDatId}}\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Mã 409', () => pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Quá sức chứa",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/dat-phong",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"khachHang\": {\n    \"hoTen\": \"Khách đặt thử\",\n    \"soDienThoai\": \"0911222333\",\n    \"email\": \"khachdat@test.local\"\n  },\n  \"kenhId\": 1,\n  \"kieuDat\": \"TheoDem\",\n  \"ngayNhanPhong\": \"{{d60}}T14:00:00+07:00\",\n  \"ngayTraPhong\": \"{{d61}}T12:00:00+07:00\",\n  \"soNguoiLon\": 3,\n  \"cacPhong\": [\n    {\n      \"loaiPhongId\": {{loaiDatId}}\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Mã 422', () => pm.response.to.have.status(422));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Tìm phòng trống: đã hết",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/phong-trong?tuNgay={{d30}}&denNgay={{d32}}&loaiPhongId={{loaiDatId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Mã 200', () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "    pm.test('Không còn', () => pm.expect(pm.response.json()).to.eql([]));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Chi tiết đơn",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/dat-phong/{{datId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Mã 200', () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "    pm.collectionVariables.set('phienBanDat', pm.response.json().phienBanDong);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Sửa đơn: thêm 1 đêm",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/dat-phong/{{datId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ngayNhanPhong\": \"{{d30}}T14:00:00+07:00\",\n  \"ngayTraPhong\": \"{{d33}}T12:00:00+07:00\",\n  \"soNguoiLon\": 2,\n  \"cacPhong\": [\n    {\n      \"loaiPhongId\": {{loaiDatId}}\n    }\n  ],\n  \"ghiChu\": \"Ở thêm 1 đêm\",\n  \"phienBanDong\": \"{{phienBanDat}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Mã 200', () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "    pm.test('3 đêm', () => pm.expect(pm.response.json().tongTamTinh).to.eql(2400000));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Sửa bằng phiên bản cũ bị từ chối",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/dat-phong/{{datId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ngayNhanPhong\": \"{{d30}}T14:00:00+07:00\",\n  \"ngayTraPhong\": \"{{d33}}T12:00:00+07:00\",\n  \"soNguoiLon\": 2,\n  \"cacPhong\": [\n    {\n      \"loaiPhongId\": {{loaiDatId}}\n    }\n  ],\n  \"ghiChu\": \"Ở thêm 1 đêm\",\n  \"phienBanDong\": \"{{phienBanDat}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Mã 409', () => pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Khách không xem được đơn người khác",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/dat-phong/{{datId}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessTokenKhach}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Mã 404', () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Khách không tự ghi được tiền cọc",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/dat-phong",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"khachHang\": {\n    \"hoTen\": \"Khách đặt thử\",\n    \"soDienThoai\": \"0911222333\",\n    \"email\": \"khachdat@test.local\"\n  },\n  \"kenhId\": 1,\n  \"kieuDat\": \"TheoDem\",\n  \"ngayNhanPhong\": \"{{d60}}T14:00:00+07:00\",\n  \"ngayTraPhong\": \"{{d61}}T12:00:00+07:00\",\n  \"soNguoiLon\": 2,\n  \"cacPhong\": [\n    {\n      \"loaiPhongId\": {{loaiDatId}}\n    }\n  ],\n  \"tienCoc\": 500000,\n  \"phuongThucCoc\": \"TienMat\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessTokenKhach}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Mã 422', () => pm.response.to.have.status(422));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Khách tự đặt",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/dat-phong",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"khachHang\": {\n    \"hoTen\": \"Khách đặt thử\",\n    \"soDienThoai\": \"0911222333\",\n    \"email\": \"khachdat@test.local\"\n  },\n  \"kenhId\": 1,\n  \"kieuDat\": \"TheoDem\",\n  \"ngayNhanPhong\": \"{{d60}}T14:00:00+07:00\",\n  \"ngayTraPhong\": \"{{d61}}T12:00:00+07:00\",\n  \"soNguoiLon\": 2,\n  \"cacPhong\": [\n    {\n      \"loaiPhongId\": {{loaiDatId}}\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessTokenKhach}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Mã 201', () => pm.response.to.have.status(201));",
+                  "if (pm.response.code === 201) {",
+                  "    pm.collectionVariables.set('datKhachId', pm.response.json().id);",
+                  "    pm.test('Kênh trang web', () => pm.expect(pm.response.json().kenhId).to.eql(4));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Khách huỷ đơn của mình (sớm, không phí)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/dat-phong/{{datKhachId}}/huy",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"lyDo\": \"Đổi kế hoạch\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessTokenKhach}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Mã 200', () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "    pm.test('Phí 0', () => pm.expect(pm.response.json().phiHuy).to.eql(0));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Danh sách đơn",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/dat-phong?trangThai=DaXacNhan&sapXep=ngayNhanPhong&kichThuoc=5"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Mã 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Lễ tân huỷ: hoàn cọc",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/dat-phong/{{datId}}/huy",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"lyDo\": \"Khách báo huỷ\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Mã 200', () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "    pm.test('Hoàn đủ cọc', () => pm.expect(pm.response.json().tienHoan).to.eql(500000));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Huỷ lần hai bị từ chối",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/dat-phong/{{datId}}/huy",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"lyDo\": \"Lại huỷ\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Mã 422', () => pm.response.to.have.status(422));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Xoá phòng thử đặt",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/api/phong/{{phongDatId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Mã 204', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Xoá loại phòng thử đặt",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/api/loai-phong/{{loaiDatId}}"
           },
           "event": [
             {

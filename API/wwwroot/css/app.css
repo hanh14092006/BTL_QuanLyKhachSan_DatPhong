@@ -42,3 +42,14 @@ input[type=checkbox] { width: 18px; height: 18px; }
 .thao-tac button, .thao-tac select { padding: 4px 10px; width: auto; }
 button.nguy { color: var(--loi); border-color: var(--loi); }
 tr.tong td { font-weight: 600; border-top: 2px solid var(--vien); }
+.nut-chinh { padding: 8px 16px; border-radius: 6px; background: var(--chinh); color: #fff; text-decoration: none; }
+.cach-tren { margin-top: 16px; }
+.tot { color: var(--chinh); font-weight: 600; }
+.nhan { padding: 2px 8px; border-radius: 999px; background: #e8ebea; font-size: 13px; font-weight: 600; white-space: nowrap; }
+.nhan.DaXacNhan { background: #e4efeb; color: var(--chinh); }
+.nhan.DaNhanPhong { background: #e3ecf8; color: #1c4e8a; }
+.nhan.DaHuy, .nhan.KhongDen { background: #f9e5e3; color: var(--loi); }
+.the-phong { display: inline-block; margin: 0 6px 6px 0; padding: 2px 10px; border: 1px solid var(--vien); border-radius: 6px; }
+.dong-phong { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; margin-bottom: 10px; }
+.dong-phong > span, .dong-phong label, .dong-phong ng-form { flex: 1 1 180px; }
+button.nguy-dac { background: var(--loi); border-color: var(--loi); }
