@@ -1,11 +1,18 @@
 // Khai báo ứng dụng và điều hướng (routing)
 angular.module('khachSan', ['ngRoute'])
   .config(['$routeProvider', '$httpProvider', function ($routeProvider, $httpProvider) {
+    function trangDanhMuc(ten, vaiTro) {
+      return { templateUrl: 'views/danh-muc.html', controller: 'DanhMucCtrl', controllerAs: 'vm', danhMuc: ten, vaiTro: vaiTro };
+    }
+
     $routeProvider
       .when('/dang-nhap', { templateUrl: 'views/dang-nhap.html', controller: 'DangNhapCtrl', controllerAs: 'vm', congKhai: true })
-      .when('/', { templateUrl: 'views/trang-chu.html', controller: 'TrangChuCtrl', controllerAs: 'vm' })
+      .when('/loai-phong', trangDanhMuc('loai-phong'))
+      .when('/phong', trangDanhMuc('phong', ['QuanTri', 'LeTan', 'KeToan']))
+      .when('/dich-vu', trangDanhMuc('dich-vu', ['QuanTri', 'LeTan', 'KeToan']))
+      .when('/khach-hang', trangDanhMuc('khach-hang'))
       .when('/nguoi-dung', { templateUrl: 'views/nguoi-dung.html', controller: 'NguoiDungCtrl', controllerAs: 'vm', vaiTro: ['QuanTri'] })
-      .otherwise('/');
+      .otherwise('/loai-phong');
 
     $httpProvider.interceptors.push('tokenInterceptor');
   }])
@@ -20,7 +27,7 @@ angular.module('khachSan', ['ngRoute'])
         $location.path('/dang-nhap');
       } else if (route.vaiTro && !phien.coVaiTro(route.vaiTro)) {
         suKien.preventDefault();
-        $location.path('/');
+        $location.path('/loai-phong');
       }
     });
   }]);
