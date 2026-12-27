@@ -10,7 +10,42 @@
     { giaTri: 'Trong', nhan: 'Trống' }, { giaTri: 'DangO', nhan: 'Đang ở' },
     { giaTri: 'DangDon', nhan: 'Đang dọn' }, { giaTri: 'BaoTri', nhan: 'Bảo trì' }];
 
+  var KIEU_GIA = [{ giaTri: 'TheoDem', nhan: 'Theo đêm' }, { giaTri: 'TheoGio', nhan: 'Theo giờ' }];
+  var THU = [
+    { giaTri: 1, nhan: 'Thứ Hai' }, { giaTri: 2, nhan: 'Thứ Ba' }, { giaTri: 3, nhan: 'Thứ Tư' },
+    { giaTri: 4, nhan: 'Thứ Năm' }, { giaTri: 5, nhan: 'Thứ Sáu' }, { giaTri: 6, nhan: 'Thứ Bảy' },
+    { giaTri: 7, nhan: 'Chủ nhật' }];
+  function theoGio(form) { return form.kieuGia === 'TheoGio'; }
+
   angular.module('khachSan').constant('DANH_MUC', {
+    'bang-gia': {
+      tieuDe: 'Bảng giá', xem: NHAN_VIEN, them: ['QuanTri'], sua: ['QuanTri'], xoa: ['QuanTri'],
+      lichSu: ['QuanTri', 'KeToan'],
+      cot: [
+        { key: 'ten', nhan: 'Tên', sapXep: 'ten' },
+        { key: 'tenLoaiPhong', nhan: 'Loại phòng' },
+        { key: 'kieuGia', nhan: 'Kiểu', luaChon: KIEU_GIA },
+        { key: 'thuTrongTuan', nhan: 'Thứ', luaChon: THU, neuTrong: 'Mọi ngày' },
+        { key: 'ngayBatDau', nhan: 'Từ ngày', sapXep: 'ngayBatDau', kieu: 'ngay' },
+        { key: 'ngayKetThuc', nhan: 'Đến ngày', kieu: 'ngay' },
+        { key: 'doUuTien', nhan: 'Ưu tiên', sapXep: 'doUuTien' },
+        { key: 'gia', nhan: 'Giá (đ)', sapXep: 'gia', kieu: 'tien' },
+        { key: 'dangHoatDong', nhan: 'Đang dùng', kieu: 'coKhong' }],
+      loc: [
+        { key: 'loaiPhongId', nhan: 'Loại phòng', kieu: 'select', nguon: 'loaiPhong' },
+        { key: 'kieuGia', nhan: 'Kiểu', kieu: 'select', luaChon: KIEU_GIA }],
+      truong: [
+        { key: 'ten', nhan: 'Tên', batBuoc: true, dai: 100 },
+        { key: 'loaiPhongId', nhan: 'Loại phòng', kieu: 'select', nguon: 'loaiPhong', batBuoc: true },
+        { key: 'kieuGia', nhan: 'Kiểu giá', kieu: 'select', luaChon: KIEU_GIA, batBuoc: true, macDinh: 'TheoDem' },
+        { key: 'gia', nhan: 'Giá một đêm / giờ đầu (đ)', kieu: 'number', batBuoc: true, min: 0, max: 1000000000 },
+        { key: 'giaGioThem', nhan: 'Giá mỗi giờ thêm (đ)', kieu: 'number', batBuoc: true, min: 0, max: 1000000000, hienKhi: theoGio },
+        { key: 'thuTrongTuan', nhan: 'Thứ trong tuần', kieu: 'select', luaChon: THU, trong: 'Mọi ngày' },
+        { key: 'ngayBatDau', nhan: 'Mùa: từ ngày', kieu: 'date' },
+        { key: 'ngayKetThuc', nhan: 'Mùa: đến ngày', kieu: 'date' },
+        { key: 'doUuTien', nhan: 'Độ ưu tiên', kieu: 'number', batBuoc: true, min: 0, max: 1000, macDinh: 0 },
+        { key: 'dangHoatDong', nhan: 'Đang dùng', kieu: 'checkbox', macDinh: true }]
+    },
     'loai-phong': {
       tieuDe: 'Loại phòng', xem: TAT_CA, them: ['QuanTri'], sua: ['QuanTri'], xoa: ['QuanTri'],
       cot: [
