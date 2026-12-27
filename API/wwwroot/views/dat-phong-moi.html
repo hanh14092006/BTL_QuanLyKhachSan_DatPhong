@@ -1,0 +1,68 @@
+<div class="dau-trang">
+  <h1>Đặt phòng mới</h1>
+  <a href="#!/dat-phong">Về danh sách đơn</a>
+</div>
+
+<form name="ft" class="tim" ng-submit="vm.timPhong(ft)" novalidate>
+  <label>Đặt theo
+    <select ng-model="vm.tim.kieuDat" ng-change="vm.doiKieu()">
+      <option value="TheoDem">Đêm</option>
+      <option value="TheoGio">Giờ</option>
+    </select>
+  </label>
+  <label ng-if="vm.tim.kieuDat === 'TheoDem'">Ngày nhận <input type="date" ng-model="vm.tim.tu"></label>
+  <label ng-if="vm.tim.kieuDat === 'TheoDem'">Ngày trả <input type="date" ng-model="vm.tim.den"></label>
+  <label ng-if="vm.tim.kieuDat === 'TheoGio'">Nhận lúc <input type="datetime-local" ng-model="vm.tim.tu"></label>
+  <label ng-if="vm.tim.kieuDat === 'TheoGio'">Trả lúc <input type="datetime-local" ng-model="vm.tim.den"></label>
+  <label>Người lớn <input type="number" min="1" max="50" required ng-model="vm.tim.soNguoiLon"></label>
+  <label>Trẻ em <input type="number" min="0" max="50" ng-model="vm.tim.soTreEm"></label>
+  <button type="submit">Tìm phòng trống</button>
+</form>
+
+<p class="loi" role="alert" ng-if="vm.loi">{{vm.loi}}</p>
+
+<div class="the cuon" ng-if="vm.ketQua">
+  <table>
+    <thead><tr><th>Loại phòng</th><th>Sức chứa</th><th>Còn trống</th><th>Cần ít nhất</th><th class="so">Giá 1 phòng (đ)</th><th></th></tr></thead>
+    <tbody>
+      <tr ng-repeat="l in vm.ketQua">
+        <td>{{l.ten}}</td>
+        <td>{{l.soNguoiLonToiDa}} lớn, {{l.soTreEmToiDa}} trẻ</td>
+        <td>{{l.soPhongTrong}}</td>
+        <td>{{l.soPhongCan}} phòng</td>
+        <td class="so">{{l.giaTamTinh | number:0}}</td>
+        <td class="thao-tac">
+          <button type="button" ng-click="vm.them(l)" ng-disabled="vm.soDaChon(l) >= l.soPhongTrong">Chọn</button>
+        </td>
+      </tr>
+      <tr ng-if="!vm.ketQua.length"><td colspan="6">Không còn phòng phù hợp trong khoảng này.</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<form name="fd" class="the khung cach-tren" ng-if="vm.chon.length" ng-submit="vm.dat(fd)" novalidate>
+  <h2>Đơn của {{vm.laNhanVien ? 'khách' : 'bạn'}}</h2>
+  <p>{{vm.hienGio(vm.daTim.tuNgay)}} → {{vm.hienGio(vm.daTim.denNgay)}} · {{vm.daTim.soNguoiLon}} người lớn, {{vm.daTim.soTreEm}} trẻ em</p>
+
+  <div class="dong-phong" ng-repeat="c in vm.chon">
+    <span><b>{{c.loai.ten}}</b><br>{{c.loai.giaTamTinh | number:0}} đ</span>
+    <label>Số phòng
+      <select ng-model="c.phongId" ng-options="p.id as p.soPhong for p in c.loai.phong"><option value="">Xếp sau</option></select>
+    </label>
+    <button type="button" class="phu nguy" ng-click="vm.bo($index)">Bỏ</button>
+  </div>
+  <p class="tong-tien">Tổng tiền phòng (chưa VAT): <b>{{vm.tong() | number:0}} đ</b></p>
+
+  <div class="luoi" ng-if="vm.laNhanVien">
+    <label>Họ tên khách <input type="text" required maxlength="150" ng-model="vm.khach.hoTen"></label>
+    <label>Số điện thoại <input type="text" required maxlength="20" pattern="[0-9+ ]+" ng-model="vm.khach.soDienThoai"></label>
+    <label>Email (để gửi xác nhận) <input type="email" maxlength="256" ng-model="vm.khach.email"></label>
+    <label>Kênh đặt <select ng-model="vm.don.kenhId" ng-options="k.id as k.ten for k in vm.ds.kenh"></select></label>
+    <label>Tiền cọc (đ) <input type="number" min="0" step="1" ng-model="vm.don.tienCoc"></label>
+    <label>Cọc bằng <select ng-model="vm.don.phuongThucCoc" ng-options="p.id as p.ten for p in vm.ds.phuongThuc"></select></label>
+  </div>
+  <label>Ghi chú <input type="text" maxlength="500" ng-model="vm.don.ghiChu"></label>
+
+  <p class="loi" role="alert" ng-if="vm.loiDat">{{vm.loiDat}}</p>
+  <div class="nut cach-tren"><button type="submit" ng-disabled="vm.dangGui">Đặt phòng</button></div>
+</form>

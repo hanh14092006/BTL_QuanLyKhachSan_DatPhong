@@ -12,6 +12,8 @@ angular.module('khachSan', ['ngRoute'])
       .when('/dich-vu', trangDanhMuc('dich-vu', ['QuanTri', 'LeTan', 'KeToan']))
       .when('/khach-hang', trangDanhMuc('khach-hang'))
       .when('/bang-gia', trangDanhMuc('bang-gia', ['QuanTri', 'LeTan', 'KeToan']))
+      .when('/dat-phong', { templateUrl: 'views/dat-phong.html', controller: 'DatPhongCtrl', controllerAs: 'vm', reloadOnSearch: false })
+      .when('/dat-phong-moi', { templateUrl: 'views/dat-phong-moi.html', controller: 'DatMoiCtrl', controllerAs: 'vm', vaiTro: ['QuanTri', 'LeTan', 'KhachHang'] })
       .when('/tra-gia', { templateUrl: 'views/tra-gia.html', controller: 'TraGiaCtrl', controllerAs: 'vm' })
       .when('/nguoi-dung', { templateUrl: 'views/nguoi-dung.html', controller: 'NguoiDungCtrl', controllerAs: 'vm', vaiTro: ['QuanTri'] })
       .otherwise('/loai-phong');

@@ -12,6 +12,7 @@
   <header ng-if="menu.phien.daDangNhap()">
     <strong>Khách sạn</strong>
     <nav>
+      <a href="#!/dat-phong" ng-class="{chon: menu.dangO('/dat-phong') || menu.dangO('/dat-phong-moi')}">Đặt phòng</a>
       <a href="#!/loai-phong" ng-class="{chon: menu.dangO('/loai-phong')}">Loại phòng</a>
       <a href="#!/phong" ng-class="{chon: menu.dangO('/phong')}"
          ng-if="menu.phien.coVaiTro(['QuanTri', 'LeTan', 'KeToan'])">Phòng</a>
@@ -42,5 +43,6 @@
   <script src="js/danh-muc.cau-hinh.js"></script>
   <script src="js/danh-muc.ctrl.js"></script>
   <script src="js/tra-gia.ctrl.js"></script>
+  <script src="js/dat-phong.ctrl.js"></script>
 </body>
 </html>
