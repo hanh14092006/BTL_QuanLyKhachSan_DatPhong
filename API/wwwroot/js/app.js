@@ -1,0 +1,26 @@
+// Khai báo ứng dụng và điều hướng (routing)
+angular.module('khachSan', ['ngRoute'])
+  .config(['$routeProvider', '$httpProvider', function ($routeProvider, $httpProvider) {
+    $routeProvider
+      .when('/dang-nhap', { templateUrl: 'views/dang-nhap.html', controller: 'DangNhapCtrl', controllerAs: 'vm', congKhai: true })
+      .when('/', { templateUrl: 'views/trang-chu.html', controller: 'TrangChuCtrl', controllerAs: 'vm' })
+      .when('/nguoi-dung', { templateUrl: 'views/nguoi-dung.html', controller: 'NguoiDungCtrl', controllerAs: 'vm', vaiTro: ['QuanTri'] })
+      .otherwise('/');
+
+    $httpProvider.interceptors.push('tokenInterceptor');
+  }])
+
+  // Chặn trước khi chuyển trang. Đây chỉ để tiện cho người dùng;
+  // quyền thật sự do API kiểm tra (401/403).
+  .run(['$rootScope', '$location', 'phien', function ($rootScope, $location, phien) {
+    $rootScope.$on('$routeChangeStart', function (suKien, tiepTheo) {
+      var route = tiepTheo.$$route || {};
+      if (!route.congKhai && !phien.daDangNhap()) {
+        suKien.preventDefault();
+        $location.path('/dang-nhap');
+      } else if (route.vaiTro && !phien.coVaiTro(route.vaiTro)) {
+        suKien.preventDefault();
+        $location.path('/');
+      }
+    });
+  }]);

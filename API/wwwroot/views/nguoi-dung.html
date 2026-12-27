@@ -1,0 +1,23 @@
+<h1>Người dùng</h1>
+<form class="tim" ng-submit="vm.tai(1)">
+  <input type="search" ng-model="vm.tuKhoa" placeholder="Tìm theo họ tên hoặc email">
+  <button type="submit">Tìm</button>
+</form>
+<p class="loi" role="alert" ng-if="vm.loi">{{vm.loi}}</p>
+<div class="the cuon">
+  <table>
+    <thead><tr><th>Họ tên</th><th>Email</th><th>Vai trò</th><th>Trạng thái</th></tr></thead>
+    <tbody>
+      <tr ng-repeat="n in vm.ketQua.duLieu">
+        <td>{{n.hoTen}}</td><td>{{n.email}}</td><td>{{n.vaiTro}}</td>
+        <td>{{n.dangHoatDong ? 'Hoạt động' : 'Đã khoá'}}</td>
+      </tr>
+      <tr ng-if="vm.ketQua && !vm.ketQua.duLieu.length"><td colspan="4">Không tìm thấy ai.</td></tr>
+    </tbody>
+  </table>
+</div>
+<div class="phan-trang" ng-if="vm.ketQua">
+  <button type="button" class="phu" ng-click="vm.tai(vm.trang - 1)" ng-disabled="vm.trang <= 1">Trước</button>
+  <span>Trang {{vm.trang}} / {{vm.soTrang}} ({{vm.ketQua.tongSo}} người)</span>
+  <button type="button" class="phu" ng-click="vm.tai(vm.trang + 1)" ng-disabled="vm.trang >= vm.soTrang">Sau</button>
+</div>
