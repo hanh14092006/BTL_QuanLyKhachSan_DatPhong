@@ -3,11 +3,11 @@
 body { margin: 0; font: 15px/1.5 "Segoe UI", system-ui, sans-serif; background: var(--nen); color: var(--chu); }
 [ng-cloak] { display: none !important; }
 header { display: flex; flex-wrap: wrap; align-items: center; gap: 20px; padding: 10px 24px; background: var(--mat); border-bottom: 1px solid var(--vien); }
-nav { display: flex; gap: 4px; flex: 1; }
+nav { display: flex; flex-wrap: wrap; gap: 4px; flex: 1; }
 nav a { padding: 6px 12px; border-radius: 6px; color: var(--mo); text-decoration: none; }
 nav a.chon { background: #e4efeb; color: var(--chinh); font-weight: 600; }
 .nguoi { color: var(--mo); }
-main { max-width: 960px; margin: 0 auto; padding: 24px 16px; }
+main { max-width: 1100px; margin: 0 auto; padding: 24px 16px; }
 h1 { font-size: 22px; margin: 0 0 16px; }
 .the { background: var(--mat); border: 1px solid var(--vien); border-radius: 10px; }
 .dang-nhap { max-width: 360px; margin: 8vh auto 0; padding: 28px; display: grid; gap: 14px; }
@@ -26,3 +26,18 @@ th { font-size: 13px; color: var(--mo); }
 .so { text-align: right; font-variant-numeric: tabular-nums; }
 .tim { display: flex; gap: 8px; margin-bottom: 12px; }
 .phan-trang { display: flex; justify-content: center; align-items: center; gap: 12px; margin-top: 14px; }
+h2 { font-size: 17px; margin: 0 0 12px; }
+.dau-trang { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+.dau-trang h1 { margin: 0; }
+select, textarea { font: inherit; padding: 8px 10px; border: 1px solid var(--vien); border-radius: 6px; background: var(--mat); width: 100%; }
+input[type=checkbox] { width: 18px; height: 18px; }
+.khung { padding: 20px; margin-bottom: 20px; }
+.luoi { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px 16px; margin-bottom: 14px; }
+.luoi .rong { grid-column: 1 / -1; }
+.nut { display: flex; gap: 8px; }
+.tim { flex-wrap: wrap; align-items: end; }
+.tim label { flex: 1 1 150px; font-size: 13px; }
+.tieu-de { background: none; border: 0; padding: 0; color: inherit; font-weight: 600; white-space: nowrap; }
+.thao-tac { display: flex; justify-content: flex-end; gap: 6px; white-space: nowrap; }
+.thao-tac button, .thao-tac select { padding: 4px 10px; width: auto; }
+button.nguy { color: var(--loi); border-color: var(--loi); }
