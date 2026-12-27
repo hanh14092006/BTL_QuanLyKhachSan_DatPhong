@@ -102,6 +102,18 @@
     {
       "key": "khachHangId",
       "value": ""
+    },
+    {
+      "key": "tenLoaiGia",
+      "value": ""
+    },
+    {
+      "key": "loaiGiaId",
+      "value": ""
+    },
+    {
+      "key": "bangGiaId",
+      "value": ""
     }
   ],
   "item": [
@@ -1175,6 +1187,298 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Mã 404', () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "5b. Bảng giá",
+      "item": [
+        {
+          "name": "Thêm loại phòng để thử giá",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/loai-phong",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ten\": \"{{tenLoaiGia}}\",\n  \"soNguoiLonToiDa\": 2,\n  \"giaCoBan\": 800000\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Mã 201', () => pm.response.to.have.status(201));",
+                  "if (pm.response.code === 201) {",
+                  "    pm.collectionVariables.set('loaiGiaId', pm.response.json().id);",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('tenLoaiGia', 'Loại thử giá ' + Date.now());"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Thêm giá thứ Bảy",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/bang-gia",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"loaiPhongId\": {{loaiGiaId}},\n  \"ten\": \"Cuối tuần thử\",\n  \"kieuGia\": \"TheoDem\",\n  \"gia\": 950000,\n  \"thuTrongTuan\": 6\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Mã 201', () => pm.response.to.have.status(201));",
+                  "if (pm.response.code === 201) {",
+                  "    pm.collectionVariables.set('bangGiaId', pm.response.json().id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Sửa giá (tạo phiên bản 2)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/bang-gia/{{bangGiaId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"loaiPhongId\": {{loaiGiaId}},\n  \"ten\": \"Cuối tuần thử\",\n  \"kieuGia\": \"TheoDem\",\n  \"gia\": 990000,\n  \"thuTrongTuan\": 6\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Mã 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Lịch sử có 2 phiên bản",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/bang-gia/{{bangGiaId}}/lich-su"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Mã 200', () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "    pm.test('2 phiên bản', () => pm.expect(pm.response.json().length).to.eql(2));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Tra giá 2 đêm",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/bang-gia/tra-gia?loaiPhongId={{loaiGiaId}}&tuNgay=2027-01-08&denNgay=2027-01-10"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Mã 200', () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "    pm.test('Thứ Sáu 800k + thứ Bảy 990k', () => pm.expect(pm.response.json().tongTien).to.eql(1790000));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Khách được tra giá",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/bang-gia/tra-gia?loaiPhongId={{loaiGiaId}}&tuNgay=2027-01-08&denNgay=2027-01-09",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessTokenKhach}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Mã 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Khách không xem được bảng giá",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/bang-gia",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessTokenKhach}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Mã 403', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Thiếu giá giờ thêm",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/bang-gia",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"loaiPhongId\": {{loaiGiaId}},\n  \"ten\": \"Giờ\",\n  \"kieuGia\": \"TheoGio\",\n  \"gia\": 100000\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Mã 400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Xoá bảng giá",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/api/bang-gia/{{bangGiaId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Mã 204', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Xoá loại phòng thử giá",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/api/loai-phong/{{loaiGiaId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Mã 204', () => pm.response.to.have.status(204));"
                 ]
               }
             }

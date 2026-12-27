@@ -55,6 +55,8 @@ builder.Services.AddScoped<IDichVuRepository, DichVuRepository>();
 builder.Services.AddScoped<DichVuService>();
 builder.Services.AddScoped<IKhachHangRepository, KhachHangRepository>();
 builder.Services.AddScoped<KhachHangService>();
+builder.Services.AddScoped<IBangGiaRepository, BangGiaRepository>();
+builder.Services.AddScoped<BangGiaService>();
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<INguoiGoi, NguoiGoi>();
 builder.Services.AddScoped<INhatKyRepository, NhatKyRepository>();
