@@ -22,6 +22,8 @@ public class DatPhongServiceTests
         public readonly List<ThanhToan> Thu = new();
         public readonly List<string> Khoa = new();
         private int _id;
+        public bool PhienBanCu;
+        public int SoPhong = 1;
 
         public Task<IReadOnlyDictionary<string, string>> LayCauHinhAsync() =>
             Task.FromResult<IReadOnlyDictionary<string, string>>(new Dictionary<string, string>());
@@ -30,7 +32,8 @@ public class DatPhongServiceTests
             new LoaiPhong { Id = 1, Ten = "Deluxe", SoNguoiLonToiDa = 2, SoTreEmToiDa = 1, GiaCoBan = 800000 }
         });
         public Task<IReadOnlyList<Phong>> LayPhongBanDuocAsync(int loaiPhongId) =>
-            Task.FromResult<IReadOnlyList<Phong>>(new[] { new Phong { Id = 10, LoaiPhongId = 1, SoPhong = "101" } });
+            Task.FromResult<IReadOnlyList<Phong>>(Enumerable.Range(0, SoPhong)
+                .Select(i => new Phong { Id = 10 + i, LoaiPhongId = 1, SoPhong = $"10{i + 1}" }).ToList());
         public Task<IReadOnlyList<DongDangGiu>> LayDongDangGiuAsync(int loaiPhongId, DateTime tuUtc, DateTime denUtc) =>
             Task.FromResult<IReadOnlyList<DongDangGiu>>(Dong.Where(d => d.DangHoatDong && d.TuNgay < denUtc && d.DenNgay > tuUtc)
                 .Select(d => new DongDangGiu(d.PhongId, d.TuNgay, d.DenNgay)).ToList());
@@ -76,7 +79,7 @@ public class DatPhongServiceTests
         {
             var d = Don.First(x => x.Id == don.Id);
             (d.NgayNhanPhong, d.NgayTraPhong, d.TongTamTinh) = (don.NgayNhanPhong, don.NgayTraPhong, don.TongTamTinh);
-            return Task.FromResult(true);
+            return Task.FromResult(!PhienBanCu);
         }
         public Task NgungDongPhongAsync(int id) { Dong.Where(d => d.DatPhongId == id).ToList().ForEach(d => d.DangHoatDong = false); return Task.CompletedTask; }
         public Task XoaKhoanTienPhongAsync(int phieuId) { Khoan.RemoveAll(k => k.PhieuId == phieuId && k.LoaiKhoan == "TienPhong"); return Task.CompletedTask; }
@@ -87,13 +90,14 @@ public class DatPhongServiceTests
     private readonly RepoGia _repo = new();
     private readonly DongHoGia _dongHo = new();
     private readonly List<BangGia> _bangGia = new();
+    private readonly Mock<IThongBaoDatPhong> _thongBao = new();
 
     private DatPhongService TaoService()
     {
         var bangGia = new Mock<IBangGiaRepository>();
         bangGia.Setup(r => r.LayApDungAsync(It.Is<int>(x => x > 0))).ReturnsAsync(_bangGia);
         return new DatPhongService(_repo, bangGia.Object, Mock.Of<IKhachHangRepository>(), Mock.Of<INguoiDungRepository>(),
-            Mock.Of<INhatKy>(), Mock.Of<INguoiGoi>(), Mock.Of<IThongBaoDatPhong>(), _dongHo);
+            Mock.Of<INhatKy>(), Mock.Of<INguoiGoi>(), _thongBao.Object, _dongHo);
     }
 
     private static DateTimeOffset Ngay(int ngay) => new(2027, 1, ngay, 14, 0, 0, TimeSpan.FromHours(7));
@@ -238,5 +242,115 @@ public class DatPhongServiceTests
         }, null);
 
         Assert.Equal(800000m * 2 + 1000000m, moi.TongTamTinh);
+    }
+
+    private static SuaDatPhongRequest Sua(int tu, int den) => new()
+    {
+        NgayNhanPhong = Ngay(tu), NgayTraPhong = Ngay(den), SoNguoiLon = 2,
+        CacPhong = new() { new PhongDatRequest { LoaiPhongId = 1 } }, PhienBanDong = new byte[8]
+    };
+
+    private void KiemTraDaGui(SuKienDatPhong suKien) =>
+        _thongBao.Verify(t => t.GuiAsync(It.Is<DatPhongChiTiet>(d => true), suKien), Times.Once);
+
+    [Fact]
+    public async Task Dat_Sua_Huy_DeuGuiEmail()
+    {
+        var service = TaoService();
+        var don = await service.TaoAsync(YeuCau(), null, null);
+        await service.SuaAsync(don.Id, Sua(10, 13), null);
+        await service.HuyAsync(don.Id, new HuyDatPhongRequest { LyDo = "Bận" }, null);
+
+        KiemTraDaGui(SuKienDatPhong.XacNhan);
+        KiemTraDaGui(SuKienDatPhong.CapNhat);
+        KiemTraDaGui(SuKienDatPhong.Huy);
+    }
+
+    [Theory]
+    [InlineData(10, 10, 0, "KHOANG_NGAY_SAI")]       // không có đêm nào
+    [InlineData(10, 12, 1700000, "COC_QUA_LON")]     // cọc hơn tiền phòng
+    public async Task Dat_DuLieuSai_NemDungMaLoi(int tu, int den, int coc, string maLoi)
+    {
+        var loi = await Assert.ThrowsAsync<LoiNghiepVu>(() => TaoService().TaoAsync(YeuCau(tu, den, coc), null, null));
+
+        Assert.Equal(maLoi, loi.MaLoi);
+        Assert.Empty(_repo.Don);
+    }
+
+    [Fact]
+    public async Task Dat_NgayDaQua_NemLoi422()
+    {
+        _dongHo.Luc = Ngay(20);
+
+        var loi = await Assert.ThrowsAsync<LoiNghiepVu>(() => TaoService().TaoAsync(YeuCau(), null, null));
+
+        Assert.Equal("NGAY_DA_QUA", loi.MaLoi);
+    }
+
+    [Fact]
+    public async Task Dat_TheoGioChuaCoGia_NemLoi422()
+    {
+        var yeuCau = YeuCau();
+        yeuCau.KieuDat = "TheoGio";
+        yeuCau.NgayTraPhong = Ngay(10).AddHours(3);
+
+        var loi = await Assert.ThrowsAsync<LoiNghiepVu>(() => TaoService().TaoAsync(yeuCau, null, null));
+
+        Assert.Equal("CHUA_CO_GIA_GIO", loi.MaLoi);
+    }
+
+    [Fact]
+    public async Task Dat_PhongCuTheDangCoNguoi_BiTuChoi()
+    {
+        _repo.SoPhong = 2;   // loại phòng còn chỗ, nhưng đúng phòng 101 thì đã bị giữ
+        var service = TaoService();
+        var yeuCau = YeuCau();
+        yeuCau.CacPhong[0].PhongId = 10;
+        await service.TaoAsync(yeuCau, null, null);
+
+        var loi = await Assert.ThrowsAsync<LoiNghiepVu>(() => service.TaoAsync(yeuCau, null, null));
+
+        Assert.Equal("TRUNG_PHONG", loi.MaLoi);
+    }
+
+    [Fact]
+    public async Task TimPhongTrong_HetPhongThiKhongTraLoaiDo()
+    {
+        var service = TaoService();
+        var tim = new TimPhongRequest { TuNgay = Ngay(10), DenNgay = Ngay(12), SoNguoiLon = 2 };
+        var truoc = await service.TimPhongTrongAsync(tim);
+        await service.TaoAsync(YeuCau(), null, null);
+
+        var sau = await service.TimPhongTrongAsync(tim);
+
+        Assert.Equal(1, truoc.Single().SoPhongTrong);
+        Assert.Empty(sau);
+    }
+
+    [Fact]
+    public async Task Sua_PhienBanCu_NemLoi409()
+    {
+        var service = TaoService();
+        var don = await service.TaoAsync(YeuCau(), null, null);
+        _repo.PhienBanCu = true;
+
+        var loi = await Assert.ThrowsAsync<LoiNghiepVu>(() => service.SuaAsync(don.Id, Sua(10, 13), null));
+
+        Assert.Equal("DA_BI_SUA", loi.MaLoi);
+    }
+
+    [Theory]
+    [InlineData("DaNhanPhong")]
+    [InlineData("DaHuy")]
+    public async Task Huy_DonKhongConHuyDuoc_NemLoi422(string trangThai)
+    {
+        var service = TaoService();
+        var don = await service.TaoAsync(YeuCau(), null, null);
+        _repo.Don[0].TrangThai = trangThai;
+
+        var loi = await Assert.ThrowsAsync<LoiNghiepVu>(
+            () => service.HuyAsync(don.Id, new HuyDatPhongRequest { LyDo = "Bận" }, null));
+
+        Assert.Equal(422, loi.MaHttp);
     }
 }
