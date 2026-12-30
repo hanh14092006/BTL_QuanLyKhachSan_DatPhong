@@ -178,7 +178,7 @@ public class DatPhongService
         }
 
         var moi = await LayTheoIdAsync(id, null);
-        await _thongBao.GuiXacNhanAsync(moi);   // ngoài giao dịch
+        await _thongBao.GuiAsync(moi, SuKienDatPhong.XacNhan);   // ngoài giao dịch
         return moi;
     }
 
@@ -227,56 +227,65 @@ public class DatPhongService
             await _nhatKy.GhiAsync("Sua", "DatPhong", id, cu, await LayTheoIdAsync(id, null));
             gd.Complete();
         }
-        return await LayTheoIdAsync(id, null);
+
+        var sau = await LayTheoIdAsync(id, null);
+        await _thongBao.GuiAsync(sau, SuKienDatPhong.CapNhat);
+        return sau;
     }
 
     // ---------- Huỷ ----------
 
     public async Task<KetQuaHuy> HuyAsync(int id, HuyDatPhongRequest y, int? chiCuaNguoiDung)
     {
-        using var gd = GiaoDich.Moi();
-        var cu = await LayTheoIdAsync(id, chiCuaNguoiDung);
-        if (cu.TrangThai is not ("ChoXuLy" or "DaXacNhan"))
-            throw new LoiNghiepVu(422, "KHONG_HUY_DUOC", "Chỉ huỷ được đơn chưa nhận phòng.");
-
-        var cauHinh = await _repo.LayCauHinhAsync();
-        var mienPhiTruoc = SoCauHinh(cauHinh, "Huy.MienPhiTruocSoGio", 48);
-        var phanTram = SoCauHinh(cauHinh, "Huy.PhanTramPhi", 100);
-
-        var phi = 0m;
-        var conLai = cu.NgayNhanPhong.UtcDateTime - Luc();
-        if (conLai < TimeSpan.FromHours((double)mienPhiTruoc))
+        KetQuaHuy ketQua;
+        using (var gd = GiaoDich.Moi())
         {
-            var tienPhong = cu.Phieu.CacKhoan.Where(k => k.LoaiKhoan == "TienPhong").ToList();
-            var demDau = tienPhong.Count == 0 ? 0 : tienPhong.Where(k => k.NgaySuDung == tienPhong.Min(x => x.NgaySuDung)).Sum(k => k.ThanhTien);
-            phi = Math.Round(demDau * phanTram / 100, 0, MidpointRounding.AwayFromZero);
+            var cu = await LayTheoIdAsync(id, chiCuaNguoiDung);
+            if (cu.TrangThai is not ("ChoXuLy" or "DaXacNhan"))
+                throw new LoiNghiepVu(422, "KHONG_HUY_DUOC", "Chỉ huỷ được đơn chưa nhận phòng.");
+
+            var cauHinh = await _repo.LayCauHinhAsync();
+            var mienPhiTruoc = SoCauHinh(cauHinh, "Huy.MienPhiTruocSoGio", 48);
+            var phanTram = SoCauHinh(cauHinh, "Huy.PhanTramPhi", 100);
+
+            var phi = 0m;
+            var conLai = cu.NgayNhanPhong.UtcDateTime - Luc();
+            if (conLai < TimeSpan.FromHours((double)mienPhiTruoc))
+            {
+                var tienPhong = cu.Phieu.CacKhoan.Where(k => k.LoaiKhoan == "TienPhong").ToList();
+                var demDau = tienPhong.Count == 0 ? 0 : tienPhong.Where(k => k.NgaySuDung == tienPhong.Min(x => x.NgaySuDung)).Sum(k => k.ThanhTien);
+                phi = Math.Round(demDau * phanTram / 100, 0, MidpointRounding.AwayFromZero);
+            }
+
+            if (!await _repo.HuyAsync(id, y.LyDo.Trim(), phi))
+                throw new LoiNghiepVu(422, "KHONG_HUY_DUOC", "Đơn vừa đổi trạng thái, hãy tải lại.");
+            await _repo.NgungDongPhongAsync(id);
+            await _repo.XoaKhoanTienPhongAsync(cu.PhieuId);
+            if (phi > 0)
+                await _repo.ThemKhoanAsync(new KhoanPhieu
+                {
+                    PhieuId = cu.PhieuId, LoaiKhoan = "PhuThu", MoTa = "Phí huỷ muộn",
+                    NgaySuDung = VietNam(Luc()).Date, SoLuong = 1, DonGia = phi, NguoiTao = _nguoiGoi.Id
+                });
+
+            var thu = await _repo.LayThanhToanAsync(cu.PhieuId);
+            var daThu = DaThu(thu);
+            var hoan = Math.Max(0, daThu - phi);
+            if (hoan > 0)
+                await _repo.ThemThanhToanAsync(new ThanhToan
+                {
+                    PhieuId = cu.PhieuId, PhuongThuc = thu.Last(t => t.LoaiThanhToan != "HoanTien").PhuongThuc,
+                    LoaiThanhToan = "HoanTien", SoTien = hoan, NguoiThu = _nguoiGoi.Id
+                });
+            if (phi <= daThu) await _repo.DongPhieuAsync(cu.PhieuId);   // khách còn nợ phí thì để phiếu mở
+
+            await _nhatKy.GhiAsync("Huy", "DatPhong", id, cu, await LayTheoIdAsync(id, null));
+            gd.Complete();
+            ketQua = new(id, cu.Ma, "DaHuy", phi, hoan);
         }
 
-        if (!await _repo.HuyAsync(id, y.LyDo.Trim(), phi))
-            throw new LoiNghiepVu(422, "KHONG_HUY_DUOC", "Đơn vừa đổi trạng thái, hãy tải lại.");
-        await _repo.NgungDongPhongAsync(id);
-        await _repo.XoaKhoanTienPhongAsync(cu.PhieuId);
-        if (phi > 0)
-            await _repo.ThemKhoanAsync(new KhoanPhieu
-            {
-                PhieuId = cu.PhieuId, LoaiKhoan = "PhuThu", MoTa = "Phí huỷ muộn",
-                NgaySuDung = VietNam(Luc()).Date, SoLuong = 1, DonGia = phi, NguoiTao = _nguoiGoi.Id
-            });
-
-        var thu = await _repo.LayThanhToanAsync(cu.PhieuId);
-        var daThu = DaThu(thu);
-        var hoan = Math.Max(0, daThu - phi);
-        if (hoan > 0)
-            await _repo.ThemThanhToanAsync(new ThanhToan
-            {
-                PhieuId = cu.PhieuId, PhuongThuc = thu.Last(t => t.LoaiThanhToan != "HoanTien").PhuongThuc,
-                LoaiThanhToan = "HoanTien", SoTien = hoan, NguoiThu = _nguoiGoi.Id
-            });
-        if (phi <= daThu) await _repo.DongPhieuAsync(cu.PhieuId);   // khách còn nợ phí thì để phiếu mở
-
-        await _nhatKy.GhiAsync("Huy", "DatPhong", id, cu, await LayTheoIdAsync(id, null));
-        gd.Complete();
-        return new(id, cu.Ma, "DaHuy", phi, hoan);
+        await _thongBao.GuiAsync(await LayTheoIdAsync(id, null), SuKienDatPhong.Huy);   // ngoài giao dịch
+        return ketQua;
     }
 
     // ---------- Dùng chung ----------

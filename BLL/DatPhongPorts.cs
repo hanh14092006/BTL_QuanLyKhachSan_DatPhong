@@ -41,8 +41,10 @@ public interface IDatPhongRepository
     Task DongPhieuAsync(int phieuId);
 }
 
+public enum SuKienDatPhong { XacNhan, CapNhat, Huy }
+
 public interface IThongBaoDatPhong
 {
     // Gửi sau khi đã lưu xong; lỗi gửi thư chỉ ghi log, không làm hỏng đơn
-    Task GuiXacNhanAsync(DatPhongChiTiet don);
+    Task GuiAsync(DatPhongChiTiet don, SuKienDatPhong suKien);
 }

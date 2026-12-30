@@ -483,3 +483,5 @@ $RECYCLE.BIN/
 
 # bí mật
 .env
+
+coveragereport/
