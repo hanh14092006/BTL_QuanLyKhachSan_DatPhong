@@ -13,23 +13,33 @@ public class ThongBaoDatPhong : IThongBaoDatPhong
         _log = log;
     }
 
-    public async Task GuiXacNhanAsync(DatPhongChiTiet don)
+    public async Task GuiAsync(DatPhongChiTiet don, SuKienDatPhong suKien)
     {
         if (string.IsNullOrWhiteSpace(don.KhachHang.Email)) return;
+
+        var (tieuDe, moDau) = suKien switch
+        {
+            SuKienDatPhong.CapNhat => ("Cập nhật đặt phòng", "đã được cập nhật"),
+            SuKienDatPhong.Huy => ("Huỷ đặt phòng", "đã được huỷ"),
+            _ => ("Xác nhận đặt phòng", "đã được xác nhận")
+        };
+        var chiTiet = suKien == SuKienDatPhong.Huy
+            ? $"Lý do: {don.LyDoHuy}\nPhí huỷ: {don.PhiHuy ?? 0:N0} đ\n"
+            : $"Số phòng: {don.CacPhong.Count}\n" +
+              $"Tạm tính (chưa VAT): {don.TongTamTinh:N0} đ\n" +
+              $"Đã cọc: {don.TienCoc:N0} đ\n";
         try
         {
-            await _email.GuiAsync(don.KhachHang.Email, $"Xác nhận đặt phòng {don.Ma}",
+            await _email.GuiAsync(don.KhachHang.Email, $"{tieuDe} {don.Ma}",
                 $"Kính chào {don.KhachHang.HoTen},\n\n" +
-                $"Đơn đặt phòng {don.Ma} đã được xác nhận.\n" +
+                $"Đơn đặt phòng {don.Ma} {moDau}.\n" +
                 $"Nhận phòng: {don.NgayNhanPhong:HH:mm dd/MM/yyyy}\n" +
                 $"Trả phòng: {don.NgayTraPhong:HH:mm dd/MM/yyyy}\n" +
-                $"Số phòng: {don.CacPhong.Count}\n" +
-                $"Tạm tính (chưa VAT): {don.TongTamTinh:N0} đ\n" +
-                $"Đã cọc: {don.TienCoc:N0} đ\n");
+                chiTiet);
         }
         catch (Exception loi)
         {
-            _log.LogWarning(loi, "Không gửi được email xác nhận đơn {Ma}", don.Ma);
+            _log.LogWarning(loi, "Không gửi được email {SuKien} cho đơn {Ma}", suKien, don.Ma);
         }
     }
 }
