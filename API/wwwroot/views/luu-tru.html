@@ -1,0 +1,74 @@
+<div ng-controller="LuuTruCtrl as lt">
+  <form name="fn" class="cach-tren" ng-if="vm.don.trangThai === 'DaXacNhan'" ng-submit="lt.nhanPhong(fn)" novalidate>
+    <h2>Nhận phòng</h2>
+    <div class="dong-phong" ng-repeat="d in lt.dong">
+      <span><b>{{d.ten}}</b></span>
+      <label>Giao phòng số
+        <select ng-model="d.phongId" ng-options="p.id as p.soPhong for p in d.dsPhong"><option value="">-- Chọn phòng trống --</option></select>
+      </label>
+    </div>
+    <div class="luoi">
+      <label>Giấy tờ <select ng-model="lt.giayTo.loai" ng-options="l for l in lt.loaiGiayTo"></select></label>
+      <label>Số giấy tờ <input type="text" required maxlength="30" ng-model="lt.giayTo.so"></label>
+    </div>
+    <p class="loi" role="alert" ng-if="lt.loi">{{lt.loi}}</p>
+    <div class="nut"><button type="submit" ng-disabled="lt.dangGui">Nhận phòng</button></div>
+  </form>
+
+  <div ng-if="vm.don.trangThai === 'DaNhanPhong'">
+    <p class="tong-tien">Tổng các khoản đến nay (chưa VAT): <b>{{vm.don.phieu.tongCacKhoanChuaVat | number:0}} đ</b></p>
+    <p class="loi" role="alert" ng-if="lt.loi">{{lt.loi}}</p>
+
+    <form name="fk" class="khoi" ng-submit="lt.themKhoan(fk)" novalidate>
+      <h2>Minibar, dịch vụ</h2>
+      <div class="dong-phong">
+        <label>Dịch vụ
+          <select name="dv" required ng-model="lt.khoan.dichVuId" ng-options="d.id as d.ten group by d.nhomDichVu for d in lt.dichVu"><option value="">-- Chọn --</option></select>
+        </label>
+        <label>Số lượng <input type="number" min="0.01" max="1000" step="any" required ng-model="lt.khoan.soLuong"></label>
+        <label>Ngày dùng <input type="date" required ng-model="lt.khoan.ngay"></label>
+        <button type="submit" ng-disabled="lt.dangGui">Ghi vào phiếu</button>
+      </div>
+      <p ng-repeat="k in lt.cacKhoanXoaDuoc()">
+        {{vm.hienNgay(k.ngaySuDung)}} · {{k.moTa}} × {{k.soLuong}} · {{k.thanhTien | number:0}} đ
+        <button type="button" class="phu nguy nho" ng-click="lt.moXoa(k)">Xoá</button>
+      </p>
+    </form>
+
+    <form name="fx" class="dong-phong" ng-if="lt.xoa" ng-submit="lt.xacNhanXoa(fx)" novalidate>
+      <label>Lý do xoá “{{lt.xoa.khoan.moTa}}” <input type="text" required maxlength="300" ng-model="lt.xoa.lyDo"></label>
+      <button type="submit" class="nguy-dac" ng-disabled="lt.dangGui">Xoá khoản</button>
+      <button type="button" class="phu" ng-click="lt.xoa = null">Thôi</button>
+    </form>
+
+    <form name="fc" class="khoi" ng-submit="lt.chuyenPhong(fc)" novalidate>
+      <h2>Chuyển phòng</h2>
+      <div class="dong-phong">
+        <label ng-if="lt.dong.length > 1">Phòng đang ở
+          <select ng-model="lt.chuyen.chiTietId" ng-options="d.id as (d.soPhong + ' – ' + d.ten) for d in lt.dong"><option value="">-- Chọn --</option></select>
+        </label>
+        <label>Phòng mới
+          <select name="moi" required ng-model="lt.chuyen.phongMoiId" ng-options="p.id as p.ten for p in lt.phongChuyen"><option value="">-- Chọn phòng trống --</option></select>
+        </label>
+        <label>Lý do <input type="text" maxlength="300" ng-model="lt.chuyen.lyDo"></label>
+        <button type="submit" ng-disabled="lt.dangGui">Chuyển</button>
+      </div>
+    </form>
+
+    <div class="khoi">
+      <h2>Trả phòng</h2>
+      <div class="nut" ng-if="!lt.tra"><button type="button" ng-click="lt.moTra()">Làm thủ tục trả phòng</button></div>
+      <form name="ftp" ng-if="lt.tra" ng-submit="lt.traPhong()" novalidate>
+        <p>Trả sau giờ hẹn sẽ tự tính phụ thu trả muộn. Phụ thu khác (hư hỏng, giặt là…) ghi ở đây, nếu có.</p>
+        <div class="dong-phong">
+          <label>Phụ thu (đ) <input type="number" min="0" step="1" ng-model="lt.tra.soTien"></label>
+          <label>Nội dung <input type="text" maxlength="300" ng-model="lt.tra.moTa"></label>
+        </div>
+        <div class="nut">
+          <button type="submit" ng-disabled="lt.dangGui">Xác nhận trả phòng</button>
+          <button type="button" class="phu" ng-click="lt.tra = null">Thôi</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>

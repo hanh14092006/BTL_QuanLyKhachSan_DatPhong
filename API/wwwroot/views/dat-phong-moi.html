@@ -3,6 +3,10 @@
   <a href="#!/dat-phong">Về danh sách đơn</a>
 </div>
 
+<label class="chon-o" ng-if="vm.laNhanVien">
+  <input type="checkbox" ng-model="vm.vangLai" ng-change="vm.doiVangLai()"> Khách vãng lai, nhận phòng ngay
+</label>
+
 <form name="ft" class="tim" ng-submit="vm.timPhong(ft)" novalidate>
   <label>Đặt theo
     <select ng-model="vm.tim.kieuDat" ng-change="vm.doiKieu()">
@@ -47,7 +51,7 @@
   <div class="dong-phong" ng-repeat="c in vm.chon">
     <span><b>{{c.loai.ten}}</b><br>{{c.loai.giaTamTinh | number:0}} đ</span>
     <label>Số phòng
-      <select ng-model="c.phongId" ng-options="p.id as p.soPhong for p in c.loai.phong"><option value="">Xếp sau</option></select>
+      <select ng-model="c.phongId" ng-options="p.id as p.soPhong for p in c.loai.phong"><option value="">{{vm.vangLai ? '-- Chọn phòng --' : 'Xếp sau'}}</option></select>
     </label>
     <button type="button" class="phu nguy" ng-click="vm.bo($index)">Bỏ</button>
   </div>
@@ -61,8 +65,12 @@
     <label>Tiền cọc (đ) <input type="number" min="0" step="1" ng-model="vm.don.tienCoc"></label>
     <label>Cọc bằng <select ng-model="vm.don.phuongThucCoc" ng-options="p.id as p.ten for p in vm.ds.phuongThuc"></select></label>
   </div>
+  <div class="luoi" ng-if="vm.vangLai">
+    <label>Giấy tờ <select ng-model="vm.giayTo.loai" ng-options="l for l in vm.loaiGiayTo"></select></label>
+    <label>Số giấy tờ <input type="text" required maxlength="30" ng-model="vm.giayTo.so"></label>
+  </div>
   <label>Ghi chú <input type="text" maxlength="500" ng-model="vm.don.ghiChu"></label>
 
   <p class="loi" role="alert" ng-if="vm.loiDat">{{vm.loiDat}}</p>
-  <div class="nut cach-tren"><button type="submit" ng-disabled="vm.dangGui">Đặt phòng</button></div>
+  <div class="nut cach-tren"><button type="submit" ng-disabled="vm.dangGui">{{vm.vangLai ? 'Đặt và nhận phòng' : 'Đặt phòng'}}</button></div>
 </form>

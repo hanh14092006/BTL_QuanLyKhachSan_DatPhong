@@ -58,6 +58,8 @@ public class KhoanPhieu
     public DateTime NgaySuDung { get; set; }
     public decimal SoLuong { get; set; } = 1;
     public decimal DonGia { get; set; }
+    public int? DichVuId { get; set; }
+    public decimal ThueSuat { get; set; }
     public int? NguoiTao { get; set; }
 }
 

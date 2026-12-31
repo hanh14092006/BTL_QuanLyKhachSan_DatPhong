@@ -97,8 +97,9 @@ public class DatPhongService
 
         // Đơn đã huỷ thì cho xem các phòng từng đặt; đơn còn sống chỉ hiện phòng đang giữ
         var phong = don.TrangThai is "DaHuy" or "KhongDen" ? dong : dong.Where(d => d.DangHoatDong).ToList();
+        if (phong.Count == 0) phong = dong;
 
-        var cacKhoan = khoan.Select(k => new KhoanDto(k.LoaiKhoan, k.MoTa, DateOnly.FromDateTime(k.NgaySuDung),
+        var cacKhoan = khoan.Select(k => new KhoanDto(k.Id, k.LoaiKhoan, k.MoTa, DateOnly.FromDateTime(k.NgaySuDung),
             k.SoLuong, k.DonGia, Math.Round(k.SoLuong * k.DonGia, 2))).ToList();
         var phieuDto = new PhieuDto(phieu?.Id ?? 0, phieu?.TrangThai ?? "DangMo", cacKhoan,
             thu.Select(t => new ThanhToanDto(t.PhuongThuc, t.LoaiThanhToan, t.SoTien, VietNam(t.ThanhToanLucUtc))).ToList(),
@@ -108,7 +109,8 @@ public class DatPhongService
             VietNam(don.NgayNhanPhong), VietNam(don.NgayTraPhong), don.SoNguoiLon, don.SoTreEm,
             don.TongTamTinh, don.TienCoc, phieuDto.Id, don.PhienBanDong, don.GhiChu, don.LyDoHuy, don.PhiHuy,
             new(don.KhachHangId, don.TenKhach, don.SoDienThoai, don.Email),
-            phong.Select(d => new PhongTrongDon(d.Id, d.LoaiPhongId, d.TenLoaiPhong, d.PhongId, d.SoPhong, d.DangHoatDong)).ToList(),
+            phong.Select(d => new PhongTrongDon(d.Id, d.LoaiPhongId, d.TenLoaiPhong, d.PhongId, d.SoPhong, d.DangHoatDong,
+                VietNam(d.TuNgay), VietNam(d.DenNgay))).ToList(),
             khoan.Where(k => k.LoaiKhoan == "TienPhong" && k.LoaiPhongId is not null)
                 .Select(k => new GiaDemDaChot(k.LoaiPhongId!.Value, DateOnly.FromDateTime(k.NgaySuDung), k.DonGia, NguonGia(k.MoTa)))
                 .ToList(),
@@ -117,7 +119,8 @@ public class DatPhongService
 
     // ---------- Đặt ----------
 
-    public async Task<DatPhongChiTiet> TaoAsync(TaoDatPhongRequest y, string? khoaGuiTrung, int? chiCuaNguoiDung)
+    public async Task<DatPhongChiTiet> TaoAsync(TaoDatPhongRequest y, string? khoaGuiTrung, int? chiCuaNguoiDung,
+        bool nhanNgay = false)
     {
         if (khoaGuiTrung?.Length > 64)
             throw new LoiNghiepVu(400, "KHOA_QUA_DAI", "Idempotency-Key tối đa 64 ký tự.");
@@ -135,6 +138,8 @@ public class DatPhongService
 
         var (tu, den) = await ChuanHoaAsync(y.KieuDat, y.NgayNhanPhong!.Value, y.NgayTraPhong!.Value);
         KiemTraKhongPhaiQuaKhu(tu);
+        // Khách vãng lai vào phòng ngay: giữ phòng từ lúc vào thật, không lùi về 14:00
+        if (nhanNgay && Luc() > tu && Luc() < den) tu = new DateTime(Luc().Ticks / TimeSpan.TicksPerSecond * TimeSpan.TicksPerSecond);
 
         // Gộp id người gọi vào khoá để người này không đọc được đơn của người khác bằng khoá trùng
         var khoa = string.IsNullOrWhiteSpace(khoaGuiTrung) ? null
@@ -178,7 +183,7 @@ public class DatPhongService
         }
 
         var moi = await LayTheoIdAsync(id, null);
-        await _thongBao.GuiAsync(moi, SuKienDatPhong.XacNhan);   // ngoài giao dịch
+        if (!nhanNgay) await _thongBao.GuiAsync(moi, SuKienDatPhong.XacNhan);   // ngoài giao dịch
         return moi;
     }
 

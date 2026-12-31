@@ -90,9 +90,10 @@ public record DatPhongDong(
     DateTimeOffset NgayNhanPhong, DateTimeOffset NgayTraPhong, decimal TongTamTinh, decimal TienCoc);
 
 public record KhachTrongDon(int Id, string HoTen, string? SoDienThoai, string? Email);
-public record PhongTrongDon(int Id, int LoaiPhongId, string TenLoaiPhong, int? PhongId, string? SoPhong, bool DangHoatDong);
+public record PhongTrongDon(int Id, int LoaiPhongId, string TenLoaiPhong, int? PhongId, string? SoPhong, bool DangHoatDong,
+    DateTimeOffset TuNgay, DateTimeOffset DenNgay);
 public record GiaDemDaChot(int LoaiPhongId, DateOnly Ngay, decimal Gia, string NguonGia);
-public record KhoanDto(string LoaiKhoan, string MoTa, DateOnly NgaySuDung, decimal SoLuong, decimal DonGia, decimal ThanhTien);
+public record KhoanDto(int Id, string LoaiKhoan, string MoTa, DateOnly NgaySuDung, decimal SoLuong, decimal DonGia, decimal ThanhTien);
 public record ThanhToanDto(string PhuongThuc, string LoaiThanhToan, decimal SoTien, DateTimeOffset ThanhToanLuc);
 public record PhieuDto(int Id, string TrangThai, IReadOnlyList<KhoanDto> CacKhoan,
     IReadOnlyList<ThanhToanDto> ThanhToan, decimal TongCacKhoanChuaVat, decimal DaThu);
