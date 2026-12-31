@@ -61,6 +61,8 @@ builder.Services.AddScoped<IDatPhongRepository, DatPhongRepository>();
 builder.Services.AddScoped<DatPhongService>();
 builder.Services.AddScoped<IThongBaoDatPhong, API.ThongBaoDatPhong>();
 builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddScoped<ILuuTruRepository, LuuTruRepository>();
+builder.Services.AddScoped<LuuTruService>();
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<INguoiGoi, NguoiGoi>();
 builder.Services.AddScoped<INhatKyRepository, NhatKyRepository>();

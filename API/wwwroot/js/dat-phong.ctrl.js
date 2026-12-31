@@ -61,6 +61,14 @@
           .then(function (res) { hien(res.data); window.scrollTo(0, 0); })
           .catch(function (loi) { vm.loi = thongBaoLoi(loi); });
       };
+      // Phần lưu trú gọi lại sau khi nhận, trả, chuyển phòng hoặc ghi khoản
+      vm.capNhat = function (id, thongBao) {
+        return $http.get('api/dat-phong/' + id).then(function (res) {
+          hien(res.data);
+          vm.thongBao = thongBao;
+          vm.tai(vm.trang);
+        });
+      };
       vm.dong = function () { vm.don = null; $location.search('id', null); };
 
       // ----- Sửa -----
@@ -144,7 +152,7 @@
         var vuaDat = $location.search().vuaDat;
         $http.get('api/dat-phong/' + $location.search().id).then(function (res) {
           hien(res.data);
-          if (vuaDat) vm.thongBao = 'Đặt phòng thành công, mã đơn ' + res.data.ma + '.';
+          if (vuaDat) vm.thongBao = (res.data.trangThai === 'DaNhanPhong' ? 'Đã nhận phòng' : 'Đặt phòng thành công') + ', mã đơn ' + res.data.ma + '.';
         }).catch(function (loi) { vm.loi = thongBaoLoi(loi); });
       }
     }]);
@@ -163,6 +171,28 @@
       vm.khach = {};
       vm.don = { kenhId: 1, phuongThucCoc: 'TienMat' };
       vm.chon = [];
+
+      // Khách không đặt trước: đặt và nhận phòng trong một bước
+      vm.doiVangLai = function () {
+        vm.tim.tu = vm.tim.kieuDat === 'TheoGio' ? null : cong(vm.vangLai ? 0 : 1);
+        vm.tim.den = vm.tim.kieuDat === 'TheoGio' ? null : cong(vm.vangLai ? 1 : 2);
+        vm.don.kenhId = vm.vangLai ? 3 : 1;
+        vm.ketQua = null;
+        vm.chon = [];
+      };
+      vm.giayTo = { loai: 'CCCD', so: '' };
+      vm.loaiGiayTo = ['CCCD', 'Hộ chiếu', 'Khác'];
+
+      // Nhận ngay thì chỉ giao được phòng đang Trống
+      function locPhongTrong(ketQua) {
+        if (!vm.vangLai) return ketQua;
+        return $http.get('api/phong', { params: { trangThai: 'Trong', kichThuoc: 100 } }).then(function (res) {
+          var trong = {};
+          res.data.duLieu.forEach(function (p) { trong[p.id] = true; });
+          ketQua.forEach(function (l) { l.phong = l.phong.filter(function (p) { return trong[p.id]; }); });
+          return ketQua;
+        });
+      }
 
       vm.doiKieu = function () {
         vm.tim.tu = vm.tim.den = null;
@@ -185,7 +215,8 @@
         };
         vm.loi = null;
         $http.get('api/phong-trong', { params: daTim })
-          .then(function (res) { vm.daTim = daTim; vm.ketQua = res.data; })
+          .then(function (res) { return locPhongTrong(res.data); })
+          .then(function (ketQua) { vm.daTim = daTim; vm.ketQua = ketQua; })
           .catch(function (loi) { vm.loi = thongBaoLoi(loi); });
       };
 
@@ -219,13 +250,20 @@
             than.phuongThucCoc = vm.don.phuongThucCoc;
           }
         }
+        var duongDan = 'api/dat-phong';
+        if (vm.vangLai) {
+          if (vm.chon.some(function (c) { return !c.phongId; })) { vm.loiDat = 'Chọn số phòng cho từng phòng để giao ngay.'; return; }
+          duongDan = 'api/nhan-phong-vang-lai';
+          than.loaiGiayTo = vm.giayTo.loai;
+          than.soGiayTo = vm.giayTo.so;
+        }
         // Bấm lại cùng nội dung thì dùng lại khoá, server không tạo đơn thứ hai
         var noiDung = angular.toJson(than);
         if (noiDung !== noiDungCu) { noiDungCu = noiDung; khoa = khoaMoi(); }
 
         vm.loiDat = null;
         vm.dangGui = true;
-        $http.post('api/dat-phong', than, { headers: { 'Idempotency-Key': khoa } })
+        $http.post(duongDan, than, { headers: { 'Idempotency-Key': khoa } })
           .then(function (res) { $location.path('/dat-phong').search({ id: res.data.id, vuaDat: 1 }); })
           .catch(function (loi) { vm.loiDat = thongBaoLoi(loi); })
           .finally(function () { vm.dangGui = false; });

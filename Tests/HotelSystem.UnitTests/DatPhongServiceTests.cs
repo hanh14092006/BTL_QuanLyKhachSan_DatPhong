@@ -7,14 +7,14 @@ namespace HotelSystem.UnitTests;
 public class DatPhongServiceTests
 {
     // Đồng hồ giả: "bây giờ" là 10:00 ngày 01/01/2027 giờ Việt Nam
-    private class DongHoGia : TimeProvider
+    internal class DongHoGia : TimeProvider
     {
         public DateTimeOffset Luc = new(2027, 1, 1, 3, 0, 0, TimeSpan.Zero);
         public override DateTimeOffset GetUtcNow() => Luc;
     }
 
     // CSDL giả trong bộ nhớ: 1 loại phòng, 1 phòng
-    private class RepoGia : IDatPhongRepository
+    internal class RepoGia : IDatPhongRepository, ILuuTruRepository
     {
         public readonly List<DatPhong> Don = new();
         public readonly List<DongPhong> Dong = new();
@@ -22,6 +22,47 @@ public class DatPhongServiceTests
         public readonly List<ThanhToan> Thu = new();
         public readonly List<string> Khoa = new();
         private int _id;
+        private int _khoanId;
+        public readonly Dictionary<int, string> TrangThaiPhong = new() { [10] = "Trong", [11] = "Trong" };
+
+        // Phần dùng cho nhận, trả phòng
+        public Task<PhieuCuaDon?> LayPhieuTheoIdAsync(int phieuId) => Task.FromResult<PhieuCuaDon?>(
+            Don.Any(d => d.Id == phieuId) ? new PhieuCuaDon(phieuId, phieuId, "DangMo") : null);
+        public Task<bool> DoiTrangThaiDonAsync(int id, string tu, string sang)
+        {
+            var don = Don.First(d => d.Id == id);
+            if (don.TrangThai != tu) return Task.FromResult(false);
+            don.TrangThai = sang;
+            return Task.FromResult(true);
+        }
+        public Task<bool> DoiTrangThaiPhongAsync(int phongId, string tu, string sang)
+        {
+            if (TrangThaiPhong[phongId] != tu) return Task.FromResult(false);
+            TrangThaiPhong[phongId] = sang;
+            return Task.FromResult(true);
+        }
+        public Task CapNhatGiayToAsync(int khachHangId, string loai, string so) => Task.CompletedTask;
+        public Task GanPhongAsync(int chiTietId, int phongId, DateTime tu)
+        {
+            var dong = Dong.First(d => d.Id == chiTietId);
+            (dong.PhongId, dong.TuNgay) = (phongId, tu);
+            return Task.CompletedTask;
+        }
+        public Task DongDongPhongAsync(int chiTietId, DateTime? den)
+        {
+            var dong = Dong.First(d => d.Id == chiTietId);
+            if (den is null) dong.DangHoatDong = false; else dong.DenNgay = den.Value;
+            return Task.CompletedTask;
+        }
+        public Task ChuyenTienPhongAsync(int khoanId, int dongMoi, decimal gia, string moTa)
+        {
+            var k = Khoan.First(x => x.Id == khoanId);
+            (k.ChiTietDatPhongId, k.DonGia, k.MoTa) = (dongMoi, gia, moTa);
+            return Task.CompletedTask;
+        }
+        public Task CapNhatTongTienPhongAsync(int id, decimal tong) { Don.First(d => d.Id == id).TongTamTinh = tong; return Task.CompletedTask; }
+        public Task<int?> ThemKhoanDichVuAsync(KhoanPhieu k) { k.Id = ++_khoanId; Khoan.Add(k); return Task.FromResult<int?>(k.Id); }
+        public Task<bool> XoaKhoanAsync(int phieuId, int khoanId) => Task.FromResult(Khoan.RemoveAll(k => k.Id == khoanId) > 0);
         public bool PhienBanCu;
         public int SoPhong = 1;
 
@@ -73,7 +114,7 @@ public class DatPhongServiceTests
         }
         public Task<int> ThemPhieuAsync(int datPhongId) => Task.FromResult(datPhongId);
         public Task<int> ThemDongPhongAsync(DongPhong d) { d.Id = Dong.Count + 1; Dong.Add(d); return Task.FromResult(d.Id); }
-        public Task ThemKhoanAsync(KhoanPhieu k) { k.LoaiPhongId = k.LoaiKhoan == "TienPhong" ? 1 : null; Khoan.Add(k); return Task.CompletedTask; }
+        public Task ThemKhoanAsync(KhoanPhieu k) { k.Id = ++_khoanId; k.LoaiPhongId = k.LoaiKhoan == "TienPhong" ? 1 : null; Khoan.Add(k); return Task.CompletedTask; }
         public Task ThemThanhToanAsync(ThanhToan t) { Thu.Add(t); return Task.CompletedTask; }
         public Task<bool> SuaAsync(DatPhong don)
         {

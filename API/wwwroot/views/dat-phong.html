@@ -20,7 +20,7 @@
   <p ng-if="vm.don.lyDoHuy"><b>Lý do huỷ:</b> {{vm.don.lyDoHuy}} (phí {{vm.don.phiHuy | number:0}} đ)</p>
 
   <p><b>Phòng:</b>
-    <span class="the-phong" ng-repeat="p in vm.don.cacPhong">{{p.tenLoaiPhong}} – {{p.soPhong || 'chưa gán số'}}</span>
+    <span class="the-phong" ng-repeat="p in vm.don.cacPhong">{{p.tenLoaiPhong}} – {{p.soPhong || 'chưa gán số'}}<small ng-if="p.denNgay < vm.don.ngayTraPhong"> (đến {{vm.hienGio(p.denNgay)}})</small></span>
   </p>
 
   <div class="cuon" ng-if="vm.don.phieu.cacKhoan.length">
@@ -46,6 +46,9 @@
     <button type="button" ng-click="vm.moSua()">Sửa đơn</button>
     <button type="button" class="phu nguy" ng-click="vm.moHuy()">Huỷ đơn</button>
   </div>
+
+  <div ng-if="vm.laNhanVien && !vm.sua && !vm.huy && (vm.don.trangThai === 'DaXacNhan' || vm.don.trangThai === 'DaNhanPhong')"
+       ng-include="'views/luu-tru.html'"></div>
 
   <form name="fs" ng-if="vm.sua" ng-submit="vm.luu(fs)" novalidate>
     <h2>Sửa đơn</h2>
